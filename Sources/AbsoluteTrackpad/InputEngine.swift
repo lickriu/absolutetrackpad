@@ -50,7 +50,10 @@ final class InputEngine: @unchecked Sendable {
         guard started else { throw InputError.message(String(cString: ATLastError())) }
     }
 
-    @MainActor func stopCapture() { disable(); ATStop() }
+    @MainActor func stopCapture() {
+        disable(); ATStop()
+        lock.lock(); snapshot.contacts = []; snapshot.lastPosition = nil; lock.unlock()
+    }
 
     @MainActor func enable(mapper: PositionMapper) throws {
         guard AXIsProcessTrusted() else { throw InputError.message("Allow AbsoluteTrackpad in Privacy & Security → Accessibility first.") }
