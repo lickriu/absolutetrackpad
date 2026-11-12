@@ -1,0 +1,30 @@
+AbsoluteTrackpad — Installation
+
+1. Drag AbsoluteTrackpad.app onto the Applications shortcut.
+2. Eject this disk image.
+3. Open AbsoluteTrackpad from your Applications folder.
+4. Look for AT in the top-right menu bar. Click On or Off to change modes.
+5. Use Open Settings… to choose your trackpad and display mapping areas.
+6. Grant the app Accessibility access when prompted. On newer macOS releases,
+   this permission is called Device Control and Data Access.
+
+No compiling, Xcode, or terminal commands are required to use this app.
+The app starts Off. It never registers a login item.
+Close Settings to keep using AT in the menu bar; Quit exits the app.
+The default emergency Off shortcut is Control–Command–Escape.
+
+Requirements
+
+macOS 15 or later and a MacBook with a built-in trackpad. Universal installers
+include both Apple Silicon and Intel code. Intel hardware is not yet tested.
+External Magic Trackpads are not supported in this version.
+
+Signing and first launch
+
+Check the release notes for this build's signing and notarization status.
+Development previews are locally signed rather than Apple-notarized, and
+macOS may block their first launch. The notarized release workflow requires
+the developer's Apple Developer Program account and Developer ID certificate.
+Do not disable Gatekeeper globally to install the app.
+
+For osu!lazer, begin with High precision mouse Off and sensitivity at 1x.
