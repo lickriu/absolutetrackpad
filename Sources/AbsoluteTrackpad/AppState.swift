@@ -31,11 +31,13 @@ final class AppState: ObservableObject {
     @Published private(set) var knowsDeviceSize = false
     @Published private(set) var accessibilityGranted = AXIsProcessTrusted()
     @Published var message: String?
-    @Published private(set) var isRecovering = false
+    @Published private(set) var isRecovering = true
     private lazy var engine = InputEngine { [weak self] message in self?.turnOff(reason: message) }
     private let gestures = GestureSession()
     private let hotKey = EmergencyHotKey()
     private var timer: Timer?
+    private var previewTimer: Timer?
+    private var lastPermissionCheck = 0.0
     private var subscriptions: [NSObjectProtocol] = []
     private var previewCount = 0
     private var operation: UUID?
@@ -67,11 +69,12 @@ final class AppState: ObservableObject {
                 MainActor.assumeIsolated { self?.pauseForSleep() }
             })
         }
-        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+        let healthTimer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        RunLoop.main.add(healthTimer, forMode: .common)
+        timer = healthTimer
         Task {
-            isRecovering = true
             do { try await gestures.recoverIfNeeded() } catch { message = error.localizedDescription }
             isRecovering = false
         }
@@ -114,10 +117,21 @@ final class AppState: ObservableObject {
     func beginPreview() {
         previewCount += 1
         do { try engine.startCapture(); readDeviceSize() } catch { message = error.localizedDescription }
+        if previewTimer == nil {
+            let preview = Timer(timeInterval: 1/30, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    let current = self.engine.readSnapshot()
+                    if current.frameCount != self.snapshot.frameCount || current.active != self.snapshot.active { self.snapshot = current }
+                }
+            }
+            RunLoop.main.add(preview, forMode: .common); previewTimer = preview
+        }
     }
 
     func endPreview() {
         previewCount = max(0, previewCount-1)
+        if previewCount == 0 { previewTimer?.invalidate(); previewTimer = nil }
         if previewCount == 0 && mode == .off { engine.stopCapture(); snapshot = InputSnapshot() }
     }
 
@@ -137,6 +151,10 @@ final class AppState: ObservableObject {
 
     func setInput(_ area: Area) { var value = configuration; value.inputArea = area.bounded(); update(value) }
     func setOutput(_ area: Area) { var value = configuration; value.outputArea = area.bounded(); update(value) }
+    func setRecordingShortcut(_ recording: Bool) {
+        if recording { hotKey.unregister() }
+        else { do { try hotKey.register(configuration.shortcut) } catch { message = error.localizedDescription } }
+    }
     func fitInput() {
         guard let display = selectedDisplay else { return }
         let targetRatio = display.aspectRatio * configuration.outputArea.width/configuration.outputArea.height
@@ -155,7 +173,7 @@ final class AppState: ObservableObject {
     }
 
     func shutdown() {
-        operation = nil; engine.stopCapture(); gestures.closeForTermination(); hotKey.shutdown(); timer?.invalidate()
+        operation = nil; engine.stopCapture(); gestures.closeForTermination(); hotKey.shutdown(); timer?.invalidate(); previewTimer?.invalidate()
     }
 
     private func readDeviceSize() {
@@ -177,13 +195,16 @@ final class AppState: ObservableObject {
     }
 
     private func tick() {
-        let trusted = AXIsProcessTrusted()
-        if trusted != accessibilityGranted { accessibilityGranted = trusted }
+        let now = ProcessInfo.processInfo.systemUptime
+        if isOn || now-lastPermissionCheck >= 1 {
+            let trusted = AXIsProcessTrusted()
+            if trusted != accessibilityGranted { accessibilityGranted = trusted }
+            lastPermissionCheck = now
+        }
         if isOn {
-            if !trusted || !engine.isHealthy || !gestures.isRunning {
+            if !accessibilityGranted || !engine.isHealthy || !gestures.isRunning {
                 turnOff(reason: "Input access or the recovery helper stopped. Absolute mode has been turned Off.")
             } else { gestures.heartbeat() }
         }
-        if previewCount > 0 { snapshot = engine.readSnapshot() }
     }
 }
