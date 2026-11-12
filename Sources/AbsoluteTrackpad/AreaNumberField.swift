@@ -14,7 +14,7 @@ struct AreaNumberField: View {
             TextField(label, text: $text)
                 .textFieldStyle(.roundedBorder).monospacedDigit().focused($focused)
                 .accessibilityLabel(label)
-                .onSubmit { commit(); focused = false }
+                .onSubmit { focused = false }
                 .onChange(of: focused) { _, active in if !active { commit() } }
                 .onChange(of: value) { _, _ in if !focused { refresh() } }
                 .onAppear { refresh() }
@@ -24,7 +24,7 @@ struct AreaNumberField: View {
     private func refresh() { text = value.formatted(.number.precision(.fractionLength(1)).grouping(.never)) }
     private func commit() {
         let formatter = NumberFormatter(); formatter.numberStyle = .decimal
-        if let number = formatter.number(from: text)?.doubleValue, number.isFinite { onCommit(number) }
+        if let number = formatter.number(from: text)?.doubleValue, number.isFinite, number != value { onCommit(number) }
         refresh()
     }
 }
