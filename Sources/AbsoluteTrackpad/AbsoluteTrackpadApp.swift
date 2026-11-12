@@ -28,7 +28,7 @@ struct AbsoluteTrackpadApp: App {
                 Button("Quit AbsoluteTrackpad") { NSApplication.shared.terminate(nil) }.foregroundStyle(.secondary)
             }.buttonStyle(.plain).padding(18).frame(width: 278)
         } label: {
-            Image(systemName: state.isOn ? "rectangle.inset.filled.and.person.filled" : "rectangle.and.hand.point.up.left")
+            Image(systemName: state.isOn ? "dot.square" : "rectangle.and.hand.point.up.left")
                 .accessibilityLabel("AbsoluteTrackpad \(state.isOn ? "On" : "Off")")
         }.menuBarExtraStyle(.window)
     }
