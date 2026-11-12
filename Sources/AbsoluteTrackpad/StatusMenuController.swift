@@ -5,8 +5,7 @@ import AppKit
 final class StatusMenuController: NSObject {
     let statusItem: NSStatusItem
     let menu = NSMenu()
-    let modeSwitch = NSSwitch()
-    private let modeLabel = NSTextField(labelWithString: "Off")
+    let modeItem = NSMenuItem(title: "Off", action: nil, keyEquivalent: "")
     private let messageItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let onToggle: () -> Void
     private let onSettings: () -> Void
@@ -33,19 +32,8 @@ final class StatusMenuController: NSObject {
         let heading = NSMenuItem(title: "AbsoluteTrackpad", action: nil, keyEquivalent: "")
         heading.isEnabled = false; menu.addItem(heading)
 
-        let switchItem = NSMenuItem()
-        let row = NSView(frame: NSRect(x: 0, y: 0, width: 254, height: 42))
-        let title = NSTextField(labelWithString: "Absolute mode")
-        title.font = .systemFont(ofSize: 13, weight: .medium)
-        title.frame = NSRect(x: 16, y: 13, width: 140, height: 18)
-        modeLabel.frame = NSRect(x: 164, y: 13, width: 30, height: 18)
-        modeLabel.font = .systemFont(ofSize: 12)
-        modeLabel.textColor = .secondaryLabelColor
-        modeSwitch.frame = NSRect(x: 198, y: 7, width: 40, height: 28)
-        modeSwitch.target = self; modeSwitch.action = #selector(toggle)
-        modeSwitch.setAccessibilityLabel("Absolute mode")
-        row.addSubview(title); row.addSubview(modeLabel); row.addSubview(modeSwitch)
-        switchItem.view = row; menu.addItem(switchItem)
+        modeItem.target = self; modeItem.action = #selector(toggle)
+        menu.addItem(modeItem)
         messageItem.isEnabled = false; messageItem.isHidden = true; menu.addItem(messageItem)
         menu.addItem(.separator())
         let settings = NSMenuItem(title: "Open Settings…", action: #selector(openSettings), keyEquivalent: "")
@@ -58,9 +46,8 @@ final class StatusMenuController: NSObject {
     }
 
     func update(isOn: Bool, isBusy: Bool, message: String?) {
-        modeSwitch.state = isOn ? .on : .off
-        modeSwitch.isEnabled = !isBusy
-        modeLabel.stringValue = isBusy ? "Wait" : (isOn ? "On" : "Off")
+        modeItem.title = isOn ? "On" : "Off"
+        modeItem.isEnabled = !isBusy
         statusItem.button?.toolTip = "AbsoluteTrackpad — \(isOn ? "On" : "Off"). Click for controls."
         messageItem.title = String((message ?? "").prefix(100))
         messageItem.isHidden = message?.isEmpty != false

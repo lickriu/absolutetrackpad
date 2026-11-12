@@ -12,7 +12,7 @@ Open the app manually. Use its menu-bar switch to enable absolute mapping, and *
 4. Turn **On** when ready to play. Turn **Off** before changing your mapping.
 5. The default emergency Off shortcut is **Control–Command–Escape**. Record a different combination in Settings if desired.
 
-The **AT** menu has its own On/Off switch, **Open Settings…**, and **Quit AbsoluteTrackpad**. Close the Settings window with its red close button or Command–W to keep the app running in the menu bar. **Quit AbsoluteTrackpad** exits the app and removes the status item. No Settings window needs to remain open for mapping or the menu controls to work.
+The **AT** menu has a plain text item showing **On** or **Off**; click it to change modes. It also has **Open Settings…** and **Quit AbsoluteTrackpad**. Close the Settings window with its red close button or Command–W to keep the app running in the menu bar. **Quit AbsoluteTrackpad** exits the app and removes the status item. No Settings window needs to remain open for mapping or the menu controls to work.
 
 Input dimensions are percentages of the physical trackpad; output dimensions are macOS display points. Aspect-ratio locking accounts for the trackpad's physical shape. The input area clamps to the destination rectangle's edges. Lifting a finger stops movement, and the next fresh touch immediately positions the cursor.
 

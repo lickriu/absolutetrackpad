@@ -20,13 +20,14 @@ struct StatusMenuTests {
         #expect(AppDelegate().applicationShouldTerminateAfterLastWindowClosed(NSApplication.shared) == false)
     }
 
-    @Test func statusSwitchAndMenuActionsDoNotDependOnASettingsWindow() {
+    @Test func statusMenuActionsDoNotDependOnASettingsWindow() {
         _ = NSApplication.shared
         var toggles = 0, settings = 0, quits = 0
         let controller = StatusMenuController(onToggle: { toggles += 1 }, onSettings: { settings += 1 }, onQuit: { quits += 1 })
         defer { controller.shutdown() }
-        let toggle = controller.modeSwitch
-        #expect(NSApplication.shared.sendAction(toggle.action!, to: toggle.target, from: toggle))
+        let toggle = controller.modeItem
+        #expect(toggle.title == "Off")
+        #expect(toggle.view == nil)
         for item in controller.menu.items where item.action != nil {
             #expect(NSApplication.shared.sendAction(item.action!, to: item.target, from: item))
         }
@@ -34,9 +35,9 @@ struct StatusMenuTests {
         #expect(settings == 1)
         #expect(quits == 1)
         controller.update(isOn: true, isBusy: false, message: nil)
-        #expect(toggle.state == .on)
+        #expect(toggle.title == "On")
         controller.update(isOn: false, isBusy: true, message: nil)
-        #expect(toggle.state == .off)
+        #expect(toggle.title == "Off")
         #expect(!toggle.isEnabled)
     }
 }
