@@ -54,3 +54,35 @@ import Testing
     let encoded = try Configuration().encoded()
     #expect(!String(decoding: encoded, as: UTF8.self).contains("enabled"))
 }
+
+@Test func replacingContactDoesNotRequireAnEmptyFrame() {
+    var tracker = ContactTracker()
+    let first = Contact(id: 5, position: Point(x: 0.2, y: 0.3))
+    let replacement = Contact(id: 6, position: Point(x: 0.7, y: 0.8))
+    #expect(tracker.update([first]) == first)
+    #expect(tracker.update([replacement]) == replacement)
+}
+
+@Test func cropEdgesCannotLeakOntoAnotherMonitor() {
+    let display = Area(x: -2056, y: 400, width: 2056, height: 1329)
+    let output = Area(x: 0.2, y: 0.15, width: 0.65, height: 0.7)
+    let map = PositionMapper(input: Area(x: 0.1, y: 0.2, width: 0.7, height: 0.6), output: output, display: display)
+    for x in stride(from: -0.5, through: 1.5, by: 0.1) {
+        for y in stride(from: -0.5, through: 1.5, by: 0.1) {
+            let point = map.map(Point(x: x, y: y))!
+            #expect(point.x >= display.x+output.x*display.width)
+            #expect(point.x < display.x+(output.x+output.width)*display.width)
+            #expect(point.y >= display.y+output.y*display.height)
+            #expect(point.y < display.y+(output.y+output.height)*display.height)
+        }
+    }
+}
+
+@Test func futureConfigurationsAndUnusableShortcutsAreRejected() throws {
+    var future = Configuration(); future.version = 999
+    #expect(throws: ConfigurationError.self) { try Configuration.decode(JSONEncoder().encode(future)) }
+    var noEmergency = Configuration()
+    noEmergency.shortcut = EmergencyShortcut(command: false, control: false)
+    #expect(!noEmergency.isValid)
+    #expect(throws: ConfigurationError.self) { try noEmergency.encoded() }
+}

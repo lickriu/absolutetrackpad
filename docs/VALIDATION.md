@@ -1,0 +1,30 @@
+# Validation
+
+## Automated
+
+`swift test` checks mapping corners, coordinate inversion, cropping, negative display origins, edge confinement, aspect ratios, contact ownership/replacement, and configuration validation/round trips.
+
+`python3 scripts/test-gesture-guard.py` is a **local hardware integration test**, not a CI test. Build the debug helper with `swift build --product TrackpadGuard` first. This test temporarily changes live HID values and verifies readback restoration after normal shutdown, heartbeat timeout, parent process death, and forced helper termination. It also checks exclusive ownership of the recovery snapshot. It never writes saved macOS preferences.
+
+## Native app acceptance
+
+- Open the packaged app, verify Off, and open Settings from the menu bar.
+- Choose a display. Edit the output width, press Enter, and verify it applies once without unexpectedly shrinking the input area. Check focus-loss commit too.
+- Drag and resize each diagram; verify bounds, numerical fields, and aspect-ratio lock.
+- Close/reopen the app: configuration persists, enabled state does not.
+- Grant Accessibility. Enable absolute mode; confirm Settings becomes read-only, then use both the menu-bar Off control and the emergency shortcut.
+- Move a physical finger with preview visible: frame counter increases and dots follow the physical position. Input must not wait for UI refresh.
+- Repeat a trackpad position after lifting: screen position must repeat. Reach all four destination corners and verify clamping outside the selected trackpad area.
+- Hold one finger and add/remove another: ownership must remain with the first. An already-held finger cannot take over on lift.
+- Verify physical clicks, double-clicks, and dragging. Light taps, two-finger scrolling, three-finger dragging, pinching, and enabled Spaces/Mission Control gestures must not trigger while On.
+- Turn Off: ordinary pointer movement, taps, dragging gestures, scrolling, and system gestures return to their original behavior.
+- Quit while On and repeat after a force quit of the main app: settings return without needing to reopen it. Force-killing both app and helper requires reopening for journal recovery.
+- Test permission revocation, sleep/wake, lock/unlock, display disconnection, and display-layout changes. Mode must remain Off after recovery.
+
+## osu!lazer acceptance
+
+Start with **High precision mouse Off**, sensitivity **1×**, and use keyboard keys for hits. Do not change the game's settings automatically.
+
+Check both windowed and fullscreen gameplay, not only menus. Repeated trackpad positions must produce identical in-game positions, the full mapped area must remain reachable, and native relative motion must not leak through. Exercise rapid recontacts, sliders/continuous movement, extra fingers, focus changes, and emergency Off. Record any remaining compatibility issues and the installed game version.
+
+Hardware touch accuracy, complete system-gesture suppression, and osu! gameplay compatibility require physical interaction; automated mapping tests and HID parameter readback do not establish them.
