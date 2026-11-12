@@ -7,7 +7,8 @@ let package = Package(
     products: [.executable(name: "AbsoluteTrackpad", targets: ["AbsoluteTrackpad"])],
     targets: [
         .target(name: "TrackpadCore"),
-        .executableTarget(name: "AbsoluteTrackpad", dependencies: ["TrackpadCore"]),
+        .target(name: "MultitouchBridge", linkerSettings: [.linkedFramework("CoreFoundation")]),
+        .executableTarget(name: "AbsoluteTrackpad", dependencies: ["TrackpadCore", "MultitouchBridge"]),
         .testTarget(name: "TrackpadCoreTests", dependencies: ["TrackpadCore"])
     ]
 )
