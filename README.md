@@ -8,7 +8,7 @@ Open the app manually. Use its menu-bar switch to enable absolute mapping, and *
 
 1. Open **AbsoluteTrackpad.app**. It lives in the menu bar and always starts **Off**.
 2. Use **Open Settings…** to choose a monitor and adjust both mapping rectangles. Drag an area to move it, drag its corners to resize, or enter dimensions and center offsets. Press Enter or leave a field to apply an edit.
-3. Grant Accessibility access using the button in Settings. With a local ad-hoc build, macOS may require removing and re-adding the app after rebuilding or moving it.
+3. Grant Accessibility access using the button in Settings. Newer macOS releases may label this section **Device Control and Data Access**. With a local ad-hoc build, macOS may require removing and re-adding the app after rebuilding or moving it; an old entry can still show On even when the new signature is denied.
 4. Turn **On** when ready to play. Turn **Off** before changing your mapping.
 5. The default emergency Off shortcut is **Control–Command–Escape**. Record a different combination in Settings if desired.
 

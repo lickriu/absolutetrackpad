@@ -1,5 +1,13 @@
 # Validation
 
+## Current local results (November 11, 2026)
+
+- Nine Swift behavior tests passed.
+- Live HID parameter recovery passed normal shutdown, heartbeat timeout, parent process death, forced helper termination with next-launch recovery, and exclusive-session checks.
+- The optimized arm64 `.app` builds and passes strict bundle signature verification. It is a local ad-hoc build, not notarized.
+- Native UI checks verified numerical editing, whole-monitor mapping, a corner resize, shortcut recording, configuration persistence, and startup in Off mode.
+- Final-build Accessibility approval, On/Off recovery, physical touch/gesture behavior, sleep/display recovery, and osu! gameplay acceptance remain separate runtime checks until recorded below.
+
 ## Automated
 
 `swift test` checks mapping corners, coordinate inversion, cropping, negative display origins, edge confinement, aspect ratios, contact ownership/replacement, and configuration validation/round trips.
