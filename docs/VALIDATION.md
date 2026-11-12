@@ -7,7 +7,10 @@
 - The optimized arm64 `.app` builds and passes strict bundle signature verification. It is a local ad-hoc build, not notarized.
 - Native UI checks verified numerical editing, whole-monitor mapping, a corner resize, shortcut recording, configuration persistence, and startup in Off mode.
 - Permission-entry replacement restored Accessibility access, and native mode activation was observed. A first-touch crash was traced to a C callback inheriting MainActor isolation; the new regression reproduced the same signal 5 before the fix and passes after callback construction was made nonisolated.
-- Final fixed-build On/Off recovery, physical touch/gesture behavior, sleep/display recovery, and osu! gameplay acceptance remain separate runtime checks until recorded below.
+- On the fixed build, the user confirmed live dots and the frame counter respond to physical input while the app stays open. More than 2,000 device frames were subsequently observed.
+- The user confirmed repeatable absolute positioning after lift/recontact, suppression of light taps and multi-finger gestures, and preserved physical clicking.
+- The user confirmed the physical Control–Command–Escape shortcut turns the app Off. The app's final visible state was Off with “Turned Off with the emergency shortcut,” Accessibility granted, and mapping controls editable again.
+- Sleep/display/permission-revocation recovery and actual osu! gameplay acceptance remain unverified. These are separate from the successful desktop/hardware checks above.
 
 ## Automated
 
