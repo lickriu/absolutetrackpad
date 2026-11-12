@@ -16,7 +16,9 @@
 
 The user reported that the original SwiftUI menu-bar item was not visible. macOS's system status UI was not inspectable through the current computer-use surface, so automated tests do not establish that item's on-screen placement or whether crowding contributed.
 
-Version 0.1.1 uses an explicit AppKit `NSStatusItem`, strongly owned by the application delegate for the entire application run loop. It has a recognizable **AT** label and its own native On/Off switch, Settings, and Quit controls. The delegate keeps running after the last Settings window closes. Native tests exercise the actual status item, menu actions, and its visibility/lifetime with no Settings window. Final on-screen verification is recorded separately after packaging.
+Version 0.1.1 uses an explicit AppKit `NSStatusItem`, strongly owned by the application delegate for the entire application run loop. It has a recognizable **AT** label and its own native On/Off switch, Settings, and Quit controls. The delegate keeps running after the last Settings window closes. Native tests exercise the actual status item, menu actions, and its visibility/lifetime with no Settings window.
+
+After packaging, the Settings window was closed and the application process remained running. The user confirmed **AT** and its own menu are visible with Settings closed. The existing macOS access grant was refreshed for the new build. The native status-menu actions pass automated checks; the separate hands-on On/Off check using only the status-menu switch has not yet been confirmed.
 
 ## Automated
 
