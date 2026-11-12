@@ -2,7 +2,13 @@
 
 A native macOS menu-bar application for using a MacBook trackpad as an absolute-position pointer, primarily for osu!lazer.
 
-Open the app manually. Use its menu-bar switch to enable absolute mapping, and **Open Settings…** to configure the trackpad and display areas. It always starts **Off** and never registers a login item.
+Open the app manually. Use its menu-bar On/Off item to enable absolute mapping, and **Open Settings…** to configure the trackpad and display areas. It always starts **Off** and never registers a login item.
+
+## Install without compiling
+
+Open the supplied **AbsoluteTrackpad DMG**, drag **AbsoluteTrackpad.app** onto **Applications**, eject the image, then open the app from Applications. Alternatively, unzip the `.app.zip` archive and move the app to Applications. No Xcode or terminal is needed to use the packaged app.
+
+The universal package contains Apple Silicon and Intel binaries and targets macOS 15 or later, with a built-in MacBook trackpad. Apple Silicon hardware has been tested; Intel hardware has not. Current preview packages are ad-hoc signed and **not Apple-notarized**, so macOS may block first launch. See [distribution and signing](docs/DISTRIBUTION.md).
 
 ## Using the app
 
@@ -31,6 +37,14 @@ open build/AbsoluteTrackpad.app
 The build script packages a normal, locally signed `.app` in `build/`. It bundles its recovery helper, so using the app requires no terminal. You can move the entire app bundle to a location of your choice. This build is not Developer ID signed or notarized.
 
 The Swift package can also be opened in Xcode for development. The agreed scope and acceptance criteria are in [docs/SPEC.md](docs/SPEC.md).
+
+To produce the universal DMG and zipped app for other people:
+
+```sh
+scripts/package-dmg.sh
+```
+
+The installer, app archive, and SHA-256 checksums are written to `build/`. Distribution builds use a separate app bundle and do not overwrite the running local development app.
 
 ## Input compatibility
 
