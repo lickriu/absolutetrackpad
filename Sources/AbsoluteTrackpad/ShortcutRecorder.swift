@@ -4,12 +4,14 @@ import TrackpadCore
 struct ShortcutRecorder: View {
     var shortcut: EmergencyShortcut
     var onChange: (EmergencyShortcut) -> Void
+    var onRecordingChange: (Bool) -> Void
     @State private var recording = false
     var body: some View {
         HStack(spacing: 8) {
             Text(shortcut.displayName).font(.system(.body, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading)
             Button(recording ? "Cancel" : "Record…") { recording.toggle() }
-        }.sheet(isPresented: $recording) {
+        }.onChange(of: recording) { _, active in onRecordingChange(active) }
+        .sheet(isPresented: $recording) {
             VStack(spacing: 16) {
                 Image(systemName: "keyboard").font(.largeTitle).foregroundStyle(.tint)
                 Text("Emergency Off shortcut").font(.headline)

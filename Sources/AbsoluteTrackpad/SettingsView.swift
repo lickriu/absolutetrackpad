@@ -114,9 +114,9 @@ struct SettingsView: View {
             Divider()
             VStack(alignment: .leading, spacing: 10) {
                 Label("Emergency Off", systemImage: "keyboard").font(.headline)
-                ShortcutRecorder(shortcut: state.configuration.shortcut) {
+                ShortcutRecorder(shortcut: state.configuration.shortcut, onChange: {
                     var value = state.configuration; value.shortcut = $0; state.update(value)
-                }.disabled(state.isOn || state.isBusy)
+                }, onRecordingChange: { state.setRecordingShortcut($0) }).disabled(state.isOn || state.isBusy)
                 Text("Works globally, including while osu! is focused.").font(.caption).foregroundStyle(.secondary)
             }
             Divider()
