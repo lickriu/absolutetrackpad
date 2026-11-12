@@ -2,11 +2,12 @@
 
 ## Current local results (November 11, 2026)
 
-- Nine Swift behavior tests passed.
+- Ten Swift behavior tests passed, including the actual production C callback invoked from a worker thread for touch and release frames.
 - Live HID parameter recovery passed normal shutdown, heartbeat timeout, parent process death, forced helper termination with next-launch recovery, and exclusive-session checks.
 - The optimized arm64 `.app` builds and passes strict bundle signature verification. It is a local ad-hoc build, not notarized.
 - Native UI checks verified numerical editing, whole-monitor mapping, a corner resize, shortcut recording, configuration persistence, and startup in Off mode.
-- Final-build Accessibility approval, On/Off recovery, physical touch/gesture behavior, sleep/display recovery, and osu! gameplay acceptance remain separate runtime checks until recorded below.
+- Permission-entry replacement restored Accessibility access, and native mode activation was observed. A first-touch crash was traced to a C callback inheriting MainActor isolation; the new regression reproduced the same signal 5 before the fix and passes after callback construction was made nonisolated.
+- Final fixed-build On/Off recovery, physical touch/gesture behavior, sleep/display recovery, and osu! gameplay acceptance remain separate runtime checks until recorded below.
 
 ## Automated
 

@@ -13,6 +13,7 @@ let package = Package(
         .target(name: "MultitouchBridge", linkerSettings: [.linkedFramework("CoreFoundation")]),
         .executableTarget(name: "TrackpadGuard", linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("CoreFoundation")]),
         .executableTarget(name: "AbsoluteTrackpad", dependencies: ["TrackpadCore", "MultitouchBridge"]),
-        .testTarget(name: "TrackpadCoreTests", dependencies: ["TrackpadCore"])
+        .testTarget(name: "TrackpadCoreTests", dependencies: ["TrackpadCore"]),
+        .testTarget(name: "InputEngineTests", dependencies: ["AbsoluteTrackpad", "TrackpadCore", "MultitouchBridge"])
     ]
 )

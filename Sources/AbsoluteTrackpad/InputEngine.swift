@@ -36,7 +36,14 @@ final class InputEngine: @unchecked Sendable {
 
     @MainActor func startCapture() throws {
         if ATIsRunning() { return }
-        let started = ATStart({ contacts, count, _, context in
+        let started = ATStart(frameCallbackForCapture(), Unmanaged.passUnretained(self).toOpaque())
+        guard started else { throw InputError.message(String(cString: ATLastError())) }
+    }
+
+    // Keep callback construction outside actor isolation. A C callback created
+    // inside startCapture inherits MainActor and traps on the device worker.
+    nonisolated func frameCallbackForCapture() -> ATFrameCallback {
+        { contacts, count, _, context in
             guard let context else { return }
             let engine = Unmanaged<InputEngine>.fromOpaque(context).takeUnretainedValue()
             guard count >= 0 else { engine.fail("Invalid trackpad data. Absolute mode has been turned Off."); return }
@@ -46,8 +53,7 @@ final class InputEngine: @unchecked Sendable {
                 }
             } ?? []
             engine.receive(values)
-        }, Unmanaged.passUnretained(self).toOpaque())
-        guard started else { throw InputError.message(String(cString: ATLastError())) }
+        }
     }
 
     @MainActor func stopCapture() {
