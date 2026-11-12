@@ -22,7 +22,7 @@
 
 - Configurable global emergency Off shortcut.
 - Turn Off on event-tap/input failure, sleep, session lock, selected-display disconnection, or display geometry change. Never silently re-enable.
-- Restore any temporary device-level input suppression on Off, termination, or initialization failure.
+- Restore temporary live HID gesture parameters on Off, termination, or initialization failure. A bundled helper owns the overrides and restores them on parent pipe closure or heartbeat timeout; a recovery journal covers forced helper termination. No login item and no persistent system-preference writes.
 - Settings may preview contacts while Off without taking over the pointer.
 
 ## Architecture
