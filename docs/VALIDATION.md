@@ -2,7 +2,7 @@
 
 ## Current local results (November 11, 2026)
 
-- Ten Swift behavior tests passed, including the actual production C callback invoked from a worker thread for touch and release frames.
+- Twelve Swift behavior tests passed, including the actual production C callback invoked from a worker thread for touch and release frames, plus native status-menu ownership and action tests.
 - Live HID parameter recovery passed normal shutdown, heartbeat timeout, parent process death, forced helper termination with next-launch recovery, and exclusive-session checks.
 - The optimized arm64 `.app` builds and passes strict bundle signature verification. It is a local ad-hoc build, not notarized.
 - Native UI checks verified numerical editing, whole-monitor mapping, a corner resize, shortcut recording, configuration persistence, and startup in Off mode.
@@ -11,6 +11,12 @@
 - The user confirmed repeatable absolute positioning after lift/recontact, suppression of light taps and multi-finger gestures, and preserved physical clicking.
 - The user confirmed the physical Control–Command–Escape shortcut turns the app Off. The app's final visible state was Off with “Turned Off with the emergency shortcut,” Accessibility granted, and mapping controls editable again.
 - Sleep/display/permission-revocation recovery and actual osu! gameplay acceptance remain unverified. These are separate from the successful desktop/hardware checks above.
+
+## Menu-bar lifecycle correction
+
+The user reported that the original SwiftUI menu-bar item was not visible. macOS's system status UI was not inspectable through the current computer-use surface, so automated tests do not establish that item's on-screen placement or whether crowding contributed.
+
+Version 0.1.1 uses an explicit AppKit `NSStatusItem`, strongly owned by the application delegate for the entire application run loop. It has a recognizable **AT** label and its own native On/Off switch, Settings, and Quit controls. The delegate keeps running after the last Settings window closes. Native tests exercise the actual status item, menu actions, and its visibility/lifetime with no Settings window. Final on-screen verification is recorded separately after packaging.
 
 ## Automated
 
