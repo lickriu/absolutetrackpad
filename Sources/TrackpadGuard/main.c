@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 // This helper owns live overrides, never CFPreferences. Parent pipe EOF, a
@@ -17,6 +18,11 @@
 // permits recovery on the next launch if the helper itself is forcibly killed.
 static volatile sig_atomic_t stopping = 0;
 static void stopSignal(int signalNumber) { (void)signalNumber; stopping = 1; }
+static double monotonicTime(void) {
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC, &time);
+    return (double)time.tv_sec + (double)time.tv_nsec/1e9;
+}
 static const char *keys[] = {
     "Clicking", "Dragging", "DragLock", "TrackpadThreeFingerDrag",
     "TrackpadScroll", "TrackpadHorizScroll", "TrackpadMomentumScroll",
@@ -143,14 +149,14 @@ int main(int argc, char **argv) {
     }
     if (ok) {
         puts("READY");
-        double heartbeat = CFAbsoluteTimeGetCurrent();
-        while (!stopping && getppid() == parent && CFAbsoluteTimeGetCurrent()-heartbeat < 3.0) {
+        double heartbeat = monotonicTime();
+        while (!stopping && getppid() == parent && monotonicTime()-heartbeat < 3.0) {
             struct pollfd fd = {STDIN_FILENO, POLLIN | POLLHUP, 0};
             int result = poll(&fd, 1, 200);
             if (result > 0) {
                 char bytes[64]; ssize_t count = read(STDIN_FILENO, bytes, sizeof bytes);
                 if (count <= 0) break;
-                heartbeat = CFAbsoluteTimeGetCurrent();
+                heartbeat = monotonicTime();
             } else if (result < 0 && !stopping) break;
         }
     } else puts("ERROR Live gesture settings could not be verified. Restoring original settings.");

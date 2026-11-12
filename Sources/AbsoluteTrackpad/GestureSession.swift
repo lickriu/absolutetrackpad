@@ -20,10 +20,10 @@ final class GestureSession {
     func recoverIfNeeded() async throws {
         guard FileManager.default.fileExists(atPath: journalURL.path) else { return }
         let child = try launch(mode: "--restore")
+        defer { clear() }
         let reply = await Self.readLine(fd: output!.fileHandleForReading.fileDescriptor)
         try await finish(child)
         guard reply == "RESTORED" else { throw InputError.message(reply ?? "Could not recover previous gesture settings.") }
-        clear()
     }
 
     func start() async throws {
@@ -92,14 +92,17 @@ final class GestureSession {
     }
 
     private nonisolated static func readLine(fd: Int32) async -> String? {
-        await Task.detached {
+        let ownedFD = dup(fd)
+        guard ownedFD >= 0 else { return nil }
+        return await Task.detached {
+            defer { close(ownedFD) }
             let deadline = ProcessInfo.processInfo.systemUptime + 3
             var bytes = [UInt8]()
             while bytes.count < 4096 && ProcessInfo.processInfo.systemUptime < deadline {
-                var descriptor = pollfd(fd: fd, events: Int16(POLLIN | POLLHUP), revents: 0)
+                var descriptor = pollfd(fd: ownedFD, events: Int16(POLLIN | POLLHUP), revents: 0)
                 if poll(&descriptor, 1, 50) > 0 {
                     var byte: UInt8 = 0
-                    guard read(fd, &byte, 1) == 1 else { break }
+                    guard read(ownedFD, &byte, 1) == 1 else { break }
                     if byte == 10 { return String(bytes: bytes, encoding: .utf8) }
                     bytes.append(byte)
                 }
