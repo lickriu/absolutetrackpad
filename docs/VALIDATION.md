@@ -1,5 +1,14 @@
 # Validation
 
+## Monitor selection (November 16, 2026)
+
+- Sixteen Swift tests pass, including four new desktop-layout tests for negative origins, portrait/stacked arrangements, gaps, uniform scaling, mirrored bounds, invalid geometry, and consistency with the global pointer mapper.
+- The native desktop overview showed the connected Odyssey G70F and built-in Retina display in their macOS arrangement, with the main display marked.
+- Clicking either monitor updated the selected target and its point-based output dimensions. A new target starts at its full area. Editing a crop and clicking the already-selected monitor preserved the crop; quitting and reopening preserved both target and crop and started Off.
+- The original built-in display target and maximized input region were restored after the UI checks. Synthetic multi-monitor SwiftUI renders were inspected for portrait/above and side-by-side arrangements.
+- The universal 0.2.0 DMG passed integrity verification and mounted read-only. Its Applications shortcut, installed bundle version, executable permissions, Apple Silicon/Intel slices in both executables, strict installed-copy signature, and artifact SHA-256 checksums all passed.
+- Live rotation/hot-plug/layout changes and physical multi-monitor gameplay remain unverified. The earlier physical single-monitor mapping checks below still apply to the unchanged pointer-output path.
+
 ## Current local results (November 11, 2026)
 
 - Twelve Swift behavior tests passed, including the actual production C callback invoked from a worker thread for touch and release frames, plus native status-menu ownership and action tests.

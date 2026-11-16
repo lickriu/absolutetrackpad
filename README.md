@@ -13,14 +13,17 @@ The universal package contains Apple Silicon and Intel binaries and targets macO
 ## Using the app
 
 1. Open **AbsoluteTrackpad.app**. Look for the trackpad icon labeled **AT** in the right-hand menu bar. It always starts **Off**.
-2. Use **Open Settings…** to choose a monitor and adjust both mapping rectangles. Drag an area to move it, drag its corners to resize, or enter dimensions and center offsets. Press Enter or leave a field to apply an edit.
-3. Grant Accessibility access using the button in Settings. Newer macOS releases may label this section **Device Control and Data Access**. With a local ad-hoc build, macOS may require removing and re-adding the app after rebuilding or moving it; an old entry can still show On even when the new signature is denied.
-4. Turn **On** when ready to play. Turn **Off** before changing your mapping.
-5. The default emergency Off shortcut is **Control–Command–Escape**. Record a different combination in Settings if desired.
+2. Use **Open Settings…** and click a monitor in the desktop diagram. It shows connected displays in their macOS arrangement, including portrait displays and monitors above or left of the main display. The numbered **Target** menu offers the same selection. Choosing another monitor maps its whole surface; clicking the selected monitor preserves its crop.
+3. Adjust both mapping rectangles. Drag an area to move it, drag its corners to resize, or enter dimensions and center offsets. Press Enter or leave a field to apply an edit. The desktop diagram highlights the mapped part of the selected monitor.
+4. Grant Accessibility access using the button in Settings. Newer macOS releases may label this section **Device Control and Data Access**. With a local ad-hoc build, macOS may require removing and re-adding the app after rebuilding or moving it; an old entry can still show On even when the new signature is denied.
+5. Turn **On** when ready to play. Turn **Off** before changing your mapping.
+6. The default emergency Off shortcut is **Control–Command–Escape**. Record a different combination in Settings if desired.
 
 The **AT** menu has a plain text item showing **On** or **Off**; click it to change modes. It also has **Open Settings…** and **Quit AbsoluteTrackpad**. Close the Settings window with its red close button or Command–W to keep the app running in the menu bar. **Quit AbsoluteTrackpad** exits the app and removes the status item. No Settings window needs to remain open for mapping or the menu controls to work.
 
 Input dimensions are percentages of the physical trackpad; output dimensions are macOS display points. Aspect-ratio locking accounts for the trackpad's physical shape. The input area clamps to the destination rectangle's edges. Lifting a finger stops movement, and the next fresh touch immediately positions the cursor.
+
+The desktop diagram updates when macOS changes its display configuration. If the selected monitor disconnects or changes while mapping is active, the app turns Off so you can review the destination. It keeps a disconnected target selected until you explicitly choose another monitor. See [monitor mapping](docs/MONITOR_MAPPING.md) for the coordinate model and OpenTabletDriver references.
 
 Physical clicks and dragging remain available. Additional fingers cannot take over from the first active finger; after it lifts, an already-resting finger must lift and touch again to gain control. No smoothing, acceleration, or prediction is added.
 
