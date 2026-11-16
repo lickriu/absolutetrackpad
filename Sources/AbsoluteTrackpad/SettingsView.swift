@@ -46,26 +46,46 @@ struct SettingsView: View {
 
     private var displayCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            cardHeading("Display mapping", subtitle: "Choose where your trackpad points.", icon: "display", number: "01")
-            Picker("Monitor", selection: Binding<UInt32>(get: { state.configuration.displayID ?? 0 }, set: {
-                var value = state.configuration; value.displayID = $0; state.update(value)
-            })) {
+            cardHeading("Display mapping", subtitle: "Click a monitor to choose where your trackpad points.", icon: "display", number: "01")
+            MonitorLayoutView(displays: state.displays, selectedID: state.configuration.displayID,
+                              outputArea: state.configuration.outputArea, mappedPoint: mappedPreview,
+                              onSelect: state.selectDisplay)
+            HStack {
+                Text("Arrangement follows macOS Displays settings.").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                HStack(spacing: 5) {
+                    Capsule().fill(.secondary).frame(width: 16, height: 3)
+                    Text("Main display")
+                }.font(.caption).foregroundStyle(.secondary)
+            }
+            Picker("Target", selection: Binding<UInt32>(get: { state.configuration.displayID ?? 0 }, set: { state.selectDisplay($0) })) {
                 if state.selectedDisplay == nil { Text("Select a connected monitor").tag(state.configuration.displayID ?? 0) }
                 ForEach(state.displays) { display in
-                    Text("\(display.name) — \(Int(display.bounds.width)) × \(Int(display.bounds.height)) pt").tag(display.id)
+                    Text(monitorTitle(display)).tag(display.id)
                 }
-            }.labelsHidden()
+            }
+            if state.selectedDisplay == nil {
+                Label("The saved monitor is disconnected. Select a connected monitor to continue.", systemImage: "exclamationmark.triangle")
+                    .font(.caption).foregroundStyle(.orange)
+            }
+            Text("Mapped area on selected monitor").font(.caption.weight(.medium)).foregroundStyle(.secondary)
             AreaEditor(area: state.configuration.outputArea, surfaceAspect: state.selectedDisplay?.aspectRatio ?? 16/10,
                        lockedRatio: nil, label: "Mapped screen area", mappedPoint: mappedPreview, onChange: state.setOutput)
-                .frame(maxHeight: 188)
+                .frame(maxHeight: 150).disabled(state.selectedDisplay == nil)
             areaFields(state.configuration.outputArea, widthScale: state.selectedDisplay?.bounds.width ?? 1,
                        heightScale: state.selectedDisplay?.bounds.height ?? 1, isInput: false)
+                .disabled(state.selectedDisplay == nil)
             HStack {
                 Text("Drag the area to move it. Drag a corner to resize.").font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("Whole Monitor") { state.setOutput(.full) }.controlSize(.small)
+                Button("Whole Monitor") { state.setOutput(.full) }.controlSize(.small).disabled(state.selectedDisplay == nil)
             }
         }.padding(18).background(cardBackground).disabled(state.isOn || state.isBusy)
+    }
+
+    private func monitorTitle(_ display: DisplayInfo) -> String {
+        let number = (state.displays.firstIndex(where: { $0.id == display.id }) ?? 0) + 1
+        return "\(number): \(display.name) — \(Int(display.bounds.width)) × \(Int(display.bounds.height)) pt"
     }
 
     private var trackpadCard: some View {

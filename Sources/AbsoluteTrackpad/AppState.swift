@@ -7,13 +7,15 @@ struct DisplayInfo: Identifiable, Equatable {
     var id: UInt32
     var name: String
     var bounds: Area
+    var isMain: Bool = false
     var aspectRatio: Double { bounds.width/bounds.height }
     static func current() -> [DisplayInfo] {
         NSScreen.screens.compactMap { screen in
             guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? UInt32 else { return nil }
             let frame = CGDisplayBounds(id)
             return DisplayInfo(id: id, name: screen.localizedName,
-                bounds: Area(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height))
+                bounds: Area(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height),
+                isMain: id == CGMainDisplayID())
         }
     }
 }
@@ -151,6 +153,13 @@ final class AppState: ObservableObject {
 
     func setInput(_ area: Area) { var value = configuration; value.inputArea = area.bounded(); update(value) }
     func setOutput(_ area: Area) { var value = configuration; value.outputArea = area.bounded(); update(value) }
+    func selectDisplay(_ id: UInt32) {
+        guard displays.contains(where: { $0.id == id }), id != configuration.displayID else { return }
+        var value = configuration
+        value.displayID = id
+        value.outputArea = .full
+        update(value)
+    }
     func setRecordingShortcut(_ recording: Bool) {
         if recording { hotKey.unregister() }
         else { do { try hotKey.register(configuration.shortcut) } catch { message = error.localizedDescription } }
@@ -187,6 +196,11 @@ final class AppState: ObservableObject {
         let before = selectedDisplay
         displays = DisplayInfo.current()
         if mode != .off && before != selectedDisplay { turnOff(reason: "The selected monitor changed or disconnected. Review your mapping before enabling again.") }
+        if let display = selectedDisplay, configuration.lockAspectRatio,
+           before?.bounds.width != display.bounds.width || before?.bounds.height != display.bounds.height {
+            fitInput()
+            defaults.set(try? configuration.encoded(), forKey: configurationKey)
+        }
     }
 
     private func pauseForSleep() {
