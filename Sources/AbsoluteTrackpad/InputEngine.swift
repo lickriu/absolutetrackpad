@@ -19,14 +19,18 @@ final class InputEngine: @unchecked Sendable {
     private var mapper: PositionMapper?
     private var snapshot = InputSnapshot()
     private var waitForLift = true
-    private var buttons: UInt32 = 0
+    private var mappedButtons: UInt32 = 0
+    private var mouseButtons: UInt32 = 0
     private let eventSource = CGEventSource(stateID: .privateState)
     private var tap: CFMachPort?
     private var tapSource: CFRunLoopSource?
+    private let postEvent: @Sendable (CGEvent) -> Void
     private let onFailure: @MainActor @Sendable (String) -> Void
     static let eventMarker: Int64 = 0x41545041445
 
-    init(onFailure: @escaping @MainActor @Sendable (String) -> Void) {
+    init(postEvent: @escaping @Sendable (CGEvent) -> Void = { $0.post(tap: .cghidEventTap) },
+         onFailure: @escaping @MainActor @Sendable (String) -> Void) {
+        self.postEvent = postEvent
         self.onFailure = onFailure
         eventSource?.localEventsSuppressionInterval = 0
         let permitted: CGEventFilterMask = [.permitLocalMouseEvents, .permitLocalKeyboardEvents, .permitSystemDefinedEvents]
@@ -79,18 +83,22 @@ final class InputEngine: @unchecked Sendable {
         }
         tap = newTap; tapSource = source
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        activateMapping(mapper)
+        CGEvent.tapEnable(tap: newTap, enable: true)
+    }
+
+    @MainActor func activateMapping(_ mapper: PositionMapper) {
         lock.lock()
         self.mapper = mapper
-        tracker.reset(); buttons = 0; waitForLift = !snapshot.contacts.isEmpty
+        tracker.reset(); mappedButtons = 0; mouseButtons = 0; waitForLift = !snapshot.contacts.isEmpty
         snapshot.lastPosition = nil; snapshot.active = true
         lock.unlock()
-        CGEvent.tapEnable(tap: newTap, enable: true)
     }
 
     @MainActor func disable() {
         lock.lock()
         snapshot.active = false; snapshot.ownerID = nil
-        tracker.reset(); buttons = 0; mapper = nil
+        tracker.reset(); mappedButtons = 0; mouseButtons = 0; mapper = nil
         lock.unlock()
         if let tap { CGEvent.tapEnable(tap: tap, enable: false); CFMachPortInvalidate(tap) }
         if let tapSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), tapSource, .commonModes) }
@@ -115,23 +123,36 @@ final class InputEngine: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         snapshot.contacts = contacts; snapshot.frameCount &+= 1
         guard snapshot.active, let mapper else { return }
+        if mouseButtons != 0 {
+            // A click/drag begun with the trackpad idle belongs to the mouse
+            // until release. A resting finger must lift before taking over.
+            tracker.reset(); snapshot.ownerID = nil; waitForLift = !contacts.isEmpty
+            return
+        }
         if waitForLift { waitForLift = !contacts.isEmpty; return }
         guard let owner = tracker.update(contacts) else { snapshot.ownerID = nil; return }
         snapshot.ownerID = owner.id
         guard let position = mapper.map(owner.position) else { return }
         let previous = snapshot.lastPosition
-        let type: CGEventType = buttons & 1 != 0 ? .leftMouseDragged : (buttons & 2 != 0 ? .rightMouseDragged : .mouseMoved)
+        let type: CGEventType
+        let button: CGMouseButton
+        if mappedButtons & 1 != 0 { type = .leftMouseDragged; button = .left }
+        else if mappedButtons & 2 != 0 { type = .rightMouseDragged; button = .right }
+        else if mappedButtons != 0 {
+            type = .otherMouseDragged
+            button = CGMouseButton(rawValue: UInt32(mappedButtons.trailingZeroBitCount)) ?? .center
+        } else { type = .mouseMoved; button = .left }
         guard let event = CGEvent(mouseEventSource: eventSource, mouseType: type,
-                                  mouseCursorPosition: CGPoint(x: position.x, y: position.y), mouseButton: buttons & 2 != 0 ? .right : .left) else { return }
+                                  mouseCursorPosition: CGPoint(x: position.x, y: position.y), mouseButton: button) else { return }
         event.flags = CGEventSource.flagsState(.combinedSessionState)
         event.setIntegerValueField(.eventSourceUserData, value: Self.eventMarker)
         event.setIntegerValueField(.mouseEventDeltaX, value: Int64((position.x-(previous?.x ?? position.x)).rounded()))
         event.setIntegerValueField(.mouseEventDeltaY, value: Int64((position.y-(previous?.y ?? position.y)).rounded()))
         snapshot.lastPosition = position
-        event.post(tap: .cghidEventTap)
+        postEvent(event)
     }
 
-    private func filter(_ type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+    func filter(_ type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             fail("The input filter stopped. Absolute mode has been turned Off.")
             return Unmanaged.passUnretained(event)
@@ -140,15 +161,43 @@ final class InputEngine: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         guard snapshot.active else { return Unmanaged.passUnretained(event) }
         switch type {
-        case .leftMouseDown: buttons |= 1
-        case .leftMouseUp: buttons &= ~1
-        case .rightMouseDown: buttons |= 2
-        case .rightMouseUp: buttons &= ~2
-        case .otherMouseDown, .otherMouseUp: break
-        default: return nil // Relative motion, scrolling, pressure, and gesture-class events.
+        case .leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp, .otherMouseDown, .otherMouseUp:
+            let number: Int64
+            switch type {
+            case .leftMouseDown, .leftMouseUp: number = 0
+            case .rightMouseDown, .rightMouseUp: number = 1
+            default: number = event.getIntegerValueField(.mouseEventButtonNumber)
+            }
+            guard (0..<32).contains(number) else { return Unmanaged.passUnretained(event) }
+            let mask = UInt32(1) << UInt32(number)
+            let down = type == .leftMouseDown || type == .rightMouseDown || type == .otherMouseDown
+            if down {
+                if mouseButtons != 0 || (snapshot.contacts.isEmpty && mappedButtons == 0) {
+                    mouseButtons |= mask
+                    return Unmanaged.passUnretained(event)
+                }
+                mappedButtons |= mask
+            } else {
+                if mouseButtons & mask != 0 {
+                    mouseButtons &= ~mask
+                    return Unmanaged.passUnretained(event)
+                }
+                guard mappedButtons & mask != 0 else { return Unmanaged.passUnretained(event) }
+                mappedButtons &= ~mask
+            }
+            // Keep a trackpad press and its matching release together even if
+            // contact data reports lift before the physical button-up event.
+            if let position = snapshot.lastPosition { event.location = CGPoint(x: position.x, y: position.y) }
+            return Unmanaged.passUnretained(event)
+        case .mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged, .scrollWheel:
+            // CGEventTap does not identify the source device. Raw built-in
+            // contacts decide ownership; mouse input is native when idle.
+            if mouseButtons != 0 || (snapshot.contacts.isEmpty && mappedButtons == 0) {
+                return Unmanaged.passUnretained(event)
+            }
+            return nil
+        default: return nil // Pressure and gesture-class events stay suppressed.
         }
-        if let position = snapshot.lastPosition { event.location = CGPoint(x: position.x, y: position.y) }
-        return Unmanaged.passUnretained(event)
     }
 
     private func fail(_ message: String) {
