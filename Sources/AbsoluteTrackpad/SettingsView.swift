@@ -116,7 +116,7 @@ struct SettingsView: View {
                     Circle().fill(state.isOn ? .green : Color.secondary.opacity(0.5)).frame(width: 8, height: 8)
                     Text(state.isOn ? "Absolute mode is On" : "Absolute mode is Off").font(.headline)
                 }
-                Text(state.isOn ? "Turn Off to edit your mapping." : "Your trackpad works normally. Enable absolute mode when you’re ready to play.")
+                Text(state.isOn ? "Lift your fingers to use a mouse. Turn Off to edit your mapping." : "Your trackpad works normally. Enable absolute mode when you’re ready to play.")
                     .font(.callout).foregroundStyle(.secondary)
                 if let message = state.message {
                     Text(message).font(.caption).foregroundStyle(.orange).textSelection(.enabled)

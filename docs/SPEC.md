@@ -17,6 +17,7 @@
 - Finger lift leaves the pointer stationary. Fresh touch-down immediately moves it to its mapped position.
 - Coordinates outside the active input rectangle clamp to the nearest destination edge.
 - Preserve physical click/drag; suppress tap-to-click, scrolling, and gestures while enabled. Return to ordinary trackpad operation when Off.
+- With all built-in trackpad contacts lifted, allow native mouse movement, clicks, dragging, extra buttons, and scrolling while On, including the menu-bar Off action. A mouse press keeps control until release; a finger introduced during that press must lift and touch again before absolute mapping resumes. Simultaneous independent mouse/trackpad movement is not supported.
 
 ## Recovery
 

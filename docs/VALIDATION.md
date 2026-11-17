@@ -1,5 +1,14 @@
 # Validation
 
+## Mouse handoff (November 17, 2026)
+
+- The exact production-filter reproduction failed before the fix: after touch/lift, a native move to the menu bar was dropped and native button-down/up were relocated to the last absolute position. A minimized single-click test failed too. Allowing idle clicks alone made that test pass while movement still failed.
+- After the routing fix, all 22 Swift tests pass. Six new input regressions exercise idle mouse movement/menu clicks, click metadata and extra buttons, wheel events, mouse drag ownership when a finger appears, matching mapped releases after lift, and continued native-trackpad/gesture filtering.
+- Tests invoke the real production C callback and event filter with a captured output sink; they do not post test pointer events to the desktop or claim to identify a physical device through CGEventTap.
+- The optimized 0.2.1 app launched Off with the saved mapping intact. Its existing Accessibility grant was refreshed, On mode was observed, and Settings was closed while the app continued running for physical mouse acceptance.
+- The universal 0.2.1 installer passed image integrity, read-only mount, Applications shortcut, installed-copy strict signature, executable permissions, both architectures in app/helper, version, and artifact checksum checks.
+- Physical acceptance must confirm: turn On, touch then lift every finger, use a physical mouse to reach **AT → On** and turn Off; also check mouse click/drag/wheel behavior and verify trackpad mapping and suppression after handoff. See [the diagnosis and behavior notes](MOUSE_HANDOFF.md).
+
 ## Monitor selection (November 16, 2026)
 
 - Sixteen Swift tests pass, including four new desktop-layout tests for negative origins, portrait/stacked arrangements, gaps, uniform scaling, mirrored bounds, invalid geometry, and consistency with the global pointer mapper.

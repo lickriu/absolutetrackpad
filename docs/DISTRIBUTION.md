@@ -14,7 +14,7 @@ The `.app.zip` download contains the same complete app bundle and can be install
 
 ## Current preview
 
-The v0.2.0 universal distribution contains both `arm64` and `x86_64` slices in the main app and its recovery helper. It targets macOS 15 or newer and a MacBook's built-in trackpad. Apple Silicon behavior has been tested on the development machine; Intel hardware behavior has not.
+The v0.2.1 universal distribution contains both `arm64` and `x86_64` slices in the main app and its recovery helper. It targets macOS 15 or newer and a MacBook's built-in trackpad. Apple Silicon behavior has been tested on the development machine; Intel hardware behavior has not.
 
 The current artifacts are **ad-hoc signed, not Developer ID signed or Apple-notarized**. Their integrity and bundle signatures are verified, but they do not meet the normal Gatekeeper trust requirements for general public downloads. macOS may block first launch. Do not disable Gatekeeper globally.
 
@@ -52,7 +52,7 @@ When these are supplied, the script signs the helper and app with the hardened r
 
 Apple documents the certificate and notarization requirements in [Signing Mac Software with Developer ID](https://developer.apple.com/developer-id/) and [Notarizing macOS software before distribution](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
 
-## v0.2.0 packaging checks
+## v0.2.1 packaging checks
 
 - Both Apple Silicon and Intel release builds compiled successfully.
 - The DMG's checksum passed `hdiutil verify`.

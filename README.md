@@ -55,7 +55,7 @@ Global trackpad coordinates require the private `MultitouchSupport.framework`; t
 
 Initial osu!lazer testing should use **High precision mouse: Off**, mouse sensitivity **1×**, and keyboard keys for hits. Successful desktop mapping alone does not demonstrate gameplay compatibility. See [the hardware checklist](docs/VALIDATION.md).
 
-While On, the event filter suppresses relative pointer movement and scrolling across pointing devices, not just the built-in trackpad. Turn Off to use an external mouse normally. The raw coordinate source is restricted to the built-in trackpad.
+While On, lift all fingers from the built-in trackpad to use an external mouse normally, including scrolling and clicking **AT → On** to turn it Off. A mouse click or drag keeps control until its buttons are released. A finger placed on the trackpad during that drag must lift and touch again to take over. While fingers remain on the trackpad, native relative movement is suppressed across pointing devices; simultaneous mouse and trackpad movement is not supported. Trackpad tapping and gestures stay temporarily disabled until Off.
 
 ## Temporary gesture settings and recovery
 
