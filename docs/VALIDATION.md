@@ -7,7 +7,8 @@
 - Tests invoke the real production C callback and event filter with a captured output sink; they do not post test pointer events to the desktop or claim to identify a physical device through CGEventTap.
 - The optimized 0.2.1 app launched Off with the saved mapping intact. Its existing Accessibility grant was refreshed, On mode was observed, and Settings was closed while the app continued running for physical mouse acceptance.
 - The universal 0.2.1 installer passed image integrity, read-only mount, Applications shortcut, installed-copy strict signature, executable permissions, both architectures in app/helper, version, and artifact checksum checks.
-- Physical acceptance must confirm: turn On, touch then lift every finger, use a physical mouse to reach **AT → On** and turn Off; also check mouse click/drag/wheel behavior and verify trackpad mapping and suppression after handoff. See [the diagnosis and behavior notes](MOUSE_HANDOFF.md).
+- The user confirmed the physical reproduction now passes with Settings closed: after touching and lifting every finger, mouse movement and clicks work correctly and the mouse can turn Off through **AT → On**. Off mode with Accessibility granted was subsequently observed in Settings.
+- Extended physical drag/wheel behavior and trackpad suppression after repeated handoffs still need separate hardware checks. See [the diagnosis and behavior notes](MOUSE_HANDOFF.md).
 
 ## Monitor selection (November 16, 2026)
 

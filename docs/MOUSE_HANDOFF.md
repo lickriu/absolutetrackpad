@@ -26,4 +26,6 @@ swift test --filter mouseCanReachAndClickTheMenuAfterTrackpadLift
 
 Before the fix, this command failed because movement returned nil and both clicks moved from `(2200, 12)` to `(639.75, 1079.25)`. A minimized single-down-event test reproduced the same relocation. Allowing idle click locations independently made the click test pass while movement remained red, confirming both faults separately.
 
-Six regressions cover that original sequence, the minimized click, native dragging with an overlapping trackpad touch, mapped release after lift, native button/wheel metadata, and continued native-trackpad/gesture suppression. The complete 22-test suite passes. Hardware acceptance must separately check pointer behavior, suppression, and the actual status-menu Off action with a physical mouse.
+Six regressions cover that original sequence, the minimized click, native dragging with an overlapping trackpad touch, mapped release after lift, native button/wheel metadata, and continued native-trackpad/gesture suppression. The complete 22-test suite passes.
+
+On November 17, 2026, the user confirmed physical mouse movement and clicks work after touch/lift, including turning the app Off from its status menu while Settings is closed. Off mode was subsequently observed in Settings. Extended physical drag/wheel behavior and suppression after repeated handoffs remain separate hardware checks.
