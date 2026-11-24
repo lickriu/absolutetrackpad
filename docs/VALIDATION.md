@@ -1,5 +1,11 @@
 # Validation
 
+## Compact Settings (November 24, 2026)
+
+- Rendered the actual Settings view at the 800 × 540 point content minimum. Both area editors, the monitor picker, the two reset buttons, the status message, and the emergency shortcut fit without scrolling.
+- Tested edits and resets through the app state with differently shaped, offset rectangles. Each edit and reset preserved the other rectangle.
+- The Swift suite checks that mapping reaches both ends of an independently sized screen crop and that older saved rectangles load with their original dimensions and positions.
+
 ## Mouse handoff (November 17, 2026)
 
 - The exact production-filter reproduction failed before the fix: after touch/lift, a native move to the menu bar was dropped and native button-down/up were relocated to the last absolute position. A minimized single-click test failed too. Allowing idle clicks alone made that test pass while movement still failed.
@@ -49,7 +55,7 @@ After packaging, the Settings window was closed and the application process rema
 
 - Open the packaged app, verify Off, and open Settings from the menu bar.
 - Choose a display. Edit the output width, press Enter, and verify it applies once without unexpectedly shrinking the input area. Check focus-loss commit too.
-- Drag and resize each diagram; verify bounds, numerical fields, and aspect-ratio lock.
+- At the minimum window size, verify both diagrams and their numerical fields are visible. Resize or reset each region and verify the other region retains its dimensions and position.
 - Close/reopen the app: configuration persists, enabled state does not.
 - Grant Accessibility. Enable absolute mode; confirm Settings becomes read-only, then use both the menu-bar Off control and the emergency shortcut.
 - Move a physical finger with preview visible: frame counter increases and dots follow the physical position. Input must not wait for UI refresh.

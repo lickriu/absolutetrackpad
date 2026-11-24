@@ -10,7 +10,7 @@
 ## Mapping and contacts
 
 - Independent trackpad and destination rectangles, selected output monitor, numerical dimensions and center offsets, draggable/resizable diagrams, live touch preview.
-- Optional aspect-ratio locking, initially enabled. Whole-monitor preset. Start with a centered input area matching the destination's physical aspect ratio when device dimensions are available.
+- Edit the trackpad and monitor rectangles independently. Fresh settings start with the whole trackpad and whole monitor. Each rectangle has its own full-area reset.
 - Trackpad coordinates are normalized; the UI labels the input area's percentage units explicitly. Destination coordinates are in macOS display points, not backing pixels.
 - Direct absolute mapping without added smoothing or acceleration.
 - First active contact owns the pointer until lifted. Additional contacts cannot take over; a new touch-down is required after the owner lifts.
@@ -34,7 +34,7 @@ Build with Swift Package Manager and package a normal `.app` bundle. The app sho
 
 ## Acceptance
 
-1. Mapping tests cover corners, crop offsets, clamping, inverted input Y, negative display origins, and aspect-ratio handling.
+1. Mapping tests cover corners, crop offsets, clamping, inverted input Y, negative display origins, and rectangles with different proportions.
 2. Contact tests cover extra fingers, lift, fresh touch-down, and cancellation.
 3. Configuration round trips, validates malformed data, and does not persist enabled state.
 4. A local app build launches Off with menu and settings available.
