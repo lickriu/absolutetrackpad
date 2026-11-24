@@ -4,184 +4,151 @@ import TrackpadCore
 struct SettingsView: View {
     @ObservedObject var state: AppState
 
+    private var mappingLocked: Bool { state.isOn || state.isBusy }
+
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 12) {
             header
+            monitorPicker.disabled(mappingLocked)
+            HStack(alignment: .top, spacing: 12) {
+                trackpadEditor
+                screenEditor
+            }.disabled(mappingLocked)
+            if let message = state.message {
+                HStack(spacing: 8) {
+                    Label(message, systemImage: "exclamationmark.circle")
+                        .lineLimit(2).help(message)
+                        .foregroundStyle(.orange)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Dismiss") { state.message = nil }.controlSize(.small)
+                }.font(.caption)
+            }
             Divider()
-            HStack(alignment: .top, spacing: 22) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        displayCard
-                        trackpadCard
-                    }.padding(.bottom, 12)
-                }.scrollIndicators(.hidden)
-                sidebar.frame(width: 245)
-            }.padding(24)
-            Divider()
-            HStack {
-                Label("Settings saved automatically", systemImage: "checkmark.circle").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Text("Input: % of trackpad  ·  Output: display points").font(.caption).foregroundStyle(.secondary)
-            }.padding(.horizontal, 24).padding(.vertical, 12)
+            footer
         }
-        .frame(minWidth: 900, minHeight: 650)
+        .padding(16)
+        .frame(minWidth: SettingsWindowController.minimumContentSize.width,
+               minHeight: SettingsWindowController.minimumContentSize.height)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private var header: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "rectangle.and.hand.point.up.left").font(.system(size: 27)).foregroundStyle(.tint)
-                .frame(width: 48, height: 48).background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
-            VStack(alignment: .leading, spacing: 4) {
-                Text("AbsoluteTrackpad").font(.title2.weight(.semibold))
-                Text("Your trackpad. A fixed place on screen.").foregroundStyle(.secondary)
-            }
+        HStack(spacing: 10) {
+            Label("AbsoluteTrackpad", systemImage: "rectangle.and.hand.point.up.left")
+                .font(.title2.weight(.semibold))
             Spacer()
             if state.isBusy { ProgressView().controlSize(.small) }
+            if state.isOn {
+                Text("Lift your fingers to use a mouse. Turn Off to edit.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Toggle(isOn: Binding(get: { state.isOn }, set: { state.setEnabled($0) })) {
-                Text(state.isOn ? "On" : "Off").font(.headline).frame(width: 26)
+                Text(state.isOn ? "On" : "Off").frame(width: 26)
             }.toggleStyle(.switch).fixedSize().disabled(state.isBusy)
-        }.padding(.horizontal, 24).padding(.vertical, 18)
+        }
     }
 
-    private var displayCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            cardHeading("Display mapping", subtitle: "Click a monitor to choose where your trackpad points.", icon: "display", number: "01")
+    private var monitorPicker: some View {
+        HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Target monitor").font(.headline)
+                Picker("Target monitor", selection: Binding(
+                    get: { state.configuration.displayID },
+                    set: { if let id = $0 { state.selectDisplay(id) } }
+                )) {
+                    if state.selectedDisplay == nil {
+                        Text("Choose a connected monitor").tag(state.configuration.displayID)
+                    }
+                    ForEach(Array(state.displays.enumerated()), id: \.element.id) { index, display in
+                        Text("\(index + 1). \(display.name)").tag(Optional(display.id))
+                    }
+                }
+                .labelsHidden()
+                if let display = state.selectedDisplay {
+                    Text("\(Int(display.bounds.width)) × \(Int(display.bounds.height)) pt")
+                        .foregroundStyle(.secondary).monospacedDigit().font(.caption)
+                } else if state.configuration.displayID != nil {
+                    Text("Saved monitor is disconnected").font(.caption).foregroundStyle(.orange)
+                }
+            }.frame(width: 240, alignment: .leading)
+
             MonitorLayoutView(displays: state.displays, selectedID: state.configuration.displayID,
                               outputArea: state.configuration.outputArea, mappedPoint: mappedPreview,
                               onSelect: state.selectDisplay)
-            HStack {
-                Text("Arrangement follows macOS Displays settings.").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                HStack(spacing: 5) {
-                    Capsule().fill(.secondary).frame(width: 16, height: 3)
-                    Text("Main display")
-                }.font(.caption).foregroundStyle(.secondary)
-            }
-            Picker("Target", selection: Binding<UInt32>(get: { state.configuration.displayID ?? 0 }, set: { state.selectDisplay($0) })) {
-                if state.selectedDisplay == nil { Text("Select a connected monitor").tag(state.configuration.displayID ?? 0) }
-                ForEach(state.displays) { display in
-                    Text(monitorTitle(display)).tag(display.id)
-                }
-            }
-            if state.selectedDisplay == nil {
-                Label("The saved monitor is disconnected. Select a connected monitor to continue.", systemImage: "exclamationmark.triangle")
-                    .font(.caption).foregroundStyle(.orange)
-            }
-            Text("Mapped area on selected monitor").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                .frame(height: 104)
+        }
+    }
+
+    private var trackpadEditor: some View {
+        editorPanel("Trackpad input", units: "Percent of trackpad",
+                    resetTitle: "Whole Trackpad", reset: { state.setInput(.full) }) {
+            AreaEditor(area: state.configuration.inputArea, surfaceAspect: state.deviceAspectRatio,
+                       label: "Active trackpad area", contacts: state.snapshot.contacts,
+                       ownerID: state.snapshot.ownerID, onChange: state.setInput)
+            areaFields(state.configuration.inputArea, widthScale: 100, heightScale: 100, isInput: true)
+        }
+    }
+
+    private var screenEditor: some View {
+        editorPanel("Screen output", units: "Display points",
+                    resetTitle: "Whole Monitor", reset: { state.setOutput(.full) }) {
             AreaEditor(area: state.configuration.outputArea, surfaceAspect: state.selectedDisplay?.aspectRatio ?? 16/10,
-                       lockedRatio: nil, label: "Mapped screen area", mappedPoint: mappedPreview, onChange: state.setOutput)
-                .frame(maxHeight: 150).disabled(state.selectedDisplay == nil)
+                       label: "Mapped screen area", mappedPoint: mappedPreview, onChange: state.setOutput)
             areaFields(state.configuration.outputArea, widthScale: state.selectedDisplay?.bounds.width ?? 1,
                        heightScale: state.selectedDisplay?.bounds.height ?? 1, isInput: false)
-                .disabled(state.selectedDisplay == nil)
+        }.disabled(state.selectedDisplay == nil)
+    }
+
+    private func editorPanel<Content: View>(_ title: String, units: String,
+                                            resetTitle: String, reset: @escaping () -> Void,
+                                            @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Drag the area to move it. Drag a corner to resize.").font(.caption).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.headline)
+                    Text(units).font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
-                Button("Whole Monitor") { state.setOutput(.full) }.controlSize(.small).disabled(state.selectedDisplay == nil)
+                Button(resetTitle, action: reset).controlSize(.small)
             }
-        }.padding(18).background(cardBackground).disabled(state.isOn || state.isBusy)
+            content()
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .controlBackgroundColor).opacity(0.6))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.primary.opacity(0.1)))
+        }
     }
 
-    private func monitorTitle(_ display: DisplayInfo) -> String {
-        let number = (state.displays.firstIndex(where: { $0.id == display.id }) ?? 0) + 1
-        return "\(number): \(display.name) — \(Int(display.bounds.width)) × \(Int(display.bounds.height)) pt"
-    }
-
-    private var trackpadCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            cardHeading("Trackpad area", subtitle: "Choose the surface you want to use.", icon: "rectangle", number: "02")
-            AreaEditor(area: state.configuration.inputArea, surfaceAspect: state.deviceAspectRatio,
-                       lockedRatio: state.configuration.lockAspectRatio ? inputRatio : nil,
-                       label: "Active trackpad area", contacts: state.snapshot.contacts, ownerID: state.snapshot.ownerID, onChange: state.setInput)
-                .frame(maxHeight: 174)
-            areaFields(state.configuration.inputArea, widthScale: 100, heightScale: 100, isInput: true)
-            HStack {
-                Toggle("Lock aspect ratio to display mapping", isOn: Binding(get: { state.configuration.lockAspectRatio }, set: {
-                    var value = state.configuration; value.lockAspectRatio = $0; state.update(value)
-                })).toggleStyle(.checkbox).font(.caption)
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Drag a rectangle to move it. Drag a corner to resize it.")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 14) {
+                if state.accessibilityGranted {
+                    Label("Accessibility granted", systemImage: "checkmark.shield")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Button("Allow Accessibility…", action: state.openAccessibility).controlSize(.small)
+                }
                 Spacer()
-                Button("Maximize") {
-                    let area = state.configuration.lockAspectRatio ? Area.full.fitting(aspectRatio: destinationRatio, surfaceAspectRatio: state.deviceAspectRatio) : .full
-                    state.setInput(area)
-                }.controlSize(.small)
-            }
-        }.padding(18).background(cardBackground).disabled(state.isOn || state.isBusy)
-    }
-
-    private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Circle().fill(state.isOn ? .green : Color.secondary.opacity(0.5)).frame(width: 8, height: 8)
-                    Text(state.isOn ? "Absolute mode is On" : "Absolute mode is Off").font(.headline)
-                }
-                Text(state.isOn ? "Lift your fingers to use a mouse. Turn Off to edit your mapping." : "Your trackpad works normally. Enable absolute mode when you’re ready to play.")
-                    .font(.callout).foregroundStyle(.secondary)
-                if let message = state.message {
-                    Text(message).font(.caption).foregroundStyle(.orange).textSelection(.enabled)
-                    Button("Dismiss") { state.message = nil }.controlSize(.small)
-                }
-            }
-            Divider()
-            VStack(alignment: .leading, spacing: 10) {
-                Label("Accessibility", systemImage: state.accessibilityGranted ? "checkmark.shield" : "hand.raised").font(.headline)
-                Text(state.accessibilityGranted ? "Permission granted" : "Allow pointer control to enable absolute mode.").font(.caption).foregroundStyle(.secondary)
-                if !state.accessibilityGranted {
-                    Button("Open Accessibility Settings…", action: state.openAccessibility).controlSize(.small)
-                }
-            }
-            Divider()
-            VStack(alignment: .leading, spacing: 10) {
-                Label("Emergency Off", systemImage: "keyboard").font(.headline)
+                Text("\(state.snapshot.contacts.count) contacts · \(state.snapshot.frameCount) frames")
+                    .monospacedDigit().foregroundStyle(.secondary)
+                    .help("Live input from the built-in trackpad")
+                Spacer()
+                Text("Emergency Off").foregroundStyle(.secondary)
                 ShortcutRecorder(shortcut: state.configuration.shortcut, onChange: {
-                    var value = state.configuration; value.shortcut = $0; state.update(value)
-                }, onRecordingChange: { state.setRecordingShortcut($0) }).disabled(state.isOn || state.isBusy)
-                Text("Works globally, including while osu! is focused.").font(.caption).foregroundStyle(.secondary)
-            }
-            Divider()
-            VStack(alignment: .leading, spacing: 10) {
-                Label("Live input", systemImage: "dot.radiowaves.left.and.right").font(.headline)
-                metric("Device", "Built-in trackpad")
-                metric("Contacts", "\(state.snapshot.contacts.count)")
-                metric("Frames received", "\(state.snapshot.frameCount)")
-                if state.knowsDeviceSize { metric("Surface", String(format: "%.1f × %.1f mm", state.deviceWidth, state.deviceHeight)) }
-                Text("Green marks the controlling finger. Blue marks other touches.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            Divider()
-            VStack(alignment: .leading, spacing: 8) {
-                Label("osu!lazer", systemImage: "cursorarrow.motionlines").font(.headline)
-                Text("Start with High precision mouse Off. Use keyboard keys for hits.").font(.caption).foregroundStyle(.secondary)
-                Text("Gestures and tapping are temporarily disabled while On. Your original settings return when Off.").font(.caption).foregroundStyle(.secondary)
-            }
+                    var value = state.configuration
+                    value.shortcut = $0
+                    state.update(value)
+                }, onRecordingChange: state.setRecordingShortcut)
+                    .fixedSize()
+                    .disabled(mappingLocked)
+            }.font(.caption)
         }
     }
 
-    private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: 14).fill(Color(nsColor: .controlBackgroundColor).opacity(0.6))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.primary.opacity(0.07)))
-    }
-
-    private func cardHeading(_ title: String, subtitle: String, icon: String, number: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon).foregroundStyle(.tint).frame(width: 22)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text(number).font(.system(.caption, design: .monospaced)).foregroundStyle(.tertiary)
-        }
-    }
-
-    private func metric(_ title: String, _ value: String) -> some View {
-        HStack { Text(title).foregroundStyle(.secondary); Spacer(); Text(value).monospacedDigit() }.font(.caption)
-    }
-
-    private var destinationRatio: Double {
-        (state.selectedDisplay?.aspectRatio ?? 16/10) * state.configuration.outputArea.width/state.configuration.outputArea.height
-    }
-    private var inputRatio: Double { destinationRatio/state.deviceAspectRatio }
     private var mappedPreview: Point? {
         guard let contact = state.snapshot.contacts.first(where: { $0.id == state.snapshot.ownerID }) ?? state.snapshot.contacts.first else { return nil }
         return PositionMapper(input: state.configuration.inputArea, output: state.configuration.outputArea,
@@ -211,11 +178,6 @@ struct SettingsView: View {
         default: changed.y = value-area.height/2
         }
         if key < 2 {
-            if isInput && state.configuration.lockAspectRatio {
-                if key == 0 { changed.height = changed.width/inputRatio } else { changed.width = changed.height*inputRatio }
-                let scale = min(1, min(1/changed.width, 1/changed.height))
-                changed.width *= scale; changed.height *= scale
-            }
             changed.x = area.center.x-changed.width/2; changed.y = area.center.y-changed.height/2
         }
         if isInput { state.setInput(changed.bounded()) } else { state.setOutput(changed.bounded()) }

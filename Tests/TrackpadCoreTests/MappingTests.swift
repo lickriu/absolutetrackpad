@@ -23,11 +23,32 @@ import Testing
     #expect(valid.map(Point(x: .nan, y: 0.5)) == nil)
 }
 
-@Test func fitsAreaWithoutMovingCenter() {
-    let fitted = Area.full.fitting(aspectRatio: 16/9, surfaceAspectRatio: 1.5)
-    #expect(abs(fitted.width/fitted.height*1.5 - 16/9) < 0.00001)
-    #expect(fitted.center == Area.full.center)
-    #expect(fitted.isValidRegion)
+@Test func mapsAnOffCenterTrackpadCropAcrossADifferentlyShapedScreenCrop() {
+    let map = PositionMapper(input: Area(x: 0.125, y: 0.5, width: 0.25, height: 0.125),
+                             output: Area(x: 0.5, y: 0.25, width: 0.125, height: 0.5),
+                             display: Area(x: -2000, y: 100, width: 1600, height: 1000))
+    #expect(map.map(Point(x: 0.125, y: 0.5)) == Point(x: -1200, y: 350))
+    #expect(map.map(Point(x: 0.25, y: 0.4375)) == Point(x: -1100.5, y: 599.5))
+    #expect(map.map(Point(x: 0.375, y: 0.375)) == Point(x: -1001, y: 849))
+}
+
+@Test func legacyAspectLockDoesNotDiscardSavedAreas() throws {
+    let saved = Data("""
+    {
+        "version": 1,
+        "displayID": 2,
+        "inputArea": {"x": 0.25, "y": 0.125, "width": 0.5, "height": 0.25},
+        "outputArea": {"x": 0.125, "y": 0.25, "width": 0.25, "height": 0.5},
+        "lockAspectRatio": true,
+        "shortcut": {"keyCode": 53, "command": true, "option": false, "control": true, "shift": false}
+    }
+    """.utf8)
+    let configuration = try Configuration.decode(saved)
+    #expect(configuration.displayID == 2)
+    #expect(configuration.inputArea == Area(x: 0.25, y: 0.125, width: 0.5, height: 0.25))
+    #expect(configuration.outputArea == Area(x: 0.125, y: 0.25, width: 0.25, height: 0.5))
+    #expect(try Configuration.decode(configuration.encoded()) == configuration)
+    #expect(Configuration().inputArea == .full)
 }
 
 @Test func contactOwnershipNeedsFreshTouchAfterLift() {

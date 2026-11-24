@@ -30,7 +30,6 @@ struct MonitorLayoutView: View {
             }
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.primary.opacity(0.1)))
         }
-        .frame(height: 200)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Connected monitors in their macOS arrangement")
     }

@@ -4,7 +4,6 @@ import TrackpadCore
 struct AreaEditor: View {
     var area: Area
     var surfaceAspect: Double
-    var lockedRatio: Double?
     var label: String
     var contacts: [Contact] = []
     var ownerID: Int32?
@@ -23,11 +22,6 @@ struct AreaEditor: View {
                 RoundedRectangle(cornerRadius: 5)
                     .fill(Color.accentColor.opacity(isEnabled ? 0.13 : 0.07))
                     .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.accentColor.opacity(0.85), lineWidth: 1.5))
-                    .overlay {
-                        if area.width*size.width > 95 && area.height*size.height > 28 {
-                            Text(label).font(.caption.weight(.medium)).foregroundStyle(Color.accentColor)
-                        }
-                    }
                     .frame(width: area.width*size.width, height: area.height*size.height)
                     .offset(x: area.x*size.width, y: area.y*size.height)
                     .gesture(DragGesture(minimumDistance: 0).onChanged { value in
@@ -67,6 +61,7 @@ struct AreaEditor: View {
         }
         .aspectRatio(surfaceAspect, contentMode: .fit)
         .padding(6)
+        .frame(maxWidth: .infinity, minHeight: 120)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
     }
@@ -84,15 +79,10 @@ struct AreaEditor: View {
     private func resize(_ original: Area, right: Bool, bottom: Bool, dx: Double, dy: Double) -> Area {
         let anchorX = original.x + (right ? 0 : original.width)
         let anchorY = original.y + (bottom ? 0 : original.height)
-        var w = max(0.01, original.width + (right ? dx : -dx))
-        var h = max(0.01, original.height + (bottom ? dy : -dy))
-        let maxW = right ? 1-anchorX : anchorX, maxH = bottom ? 1-anchorY : anchorY
-        if let ratio = lockedRatio {
-            if abs(dx) >= abs(dy*ratio) { h = w/ratio } else { w = h*ratio }
-            w = min(maxW, min(maxH*ratio, w)); h = w/ratio
-            let minimumW = max(0.01, 0.01*ratio)
-            guard w >= minimumW else { return original }
-        } else { w = min(maxW, w); h = min(maxH, h) }
+        let maxW = right ? 1-anchorX : anchorX
+        let maxH = bottom ? 1-anchorY : anchorY
+        let w = min(maxW, max(0.01, original.width + (right ? dx : -dx)))
+        let h = min(maxH, max(0.01, original.height + (bottom ? dy : -dy)))
         return Area(x: right ? anchorX : anchorX-w, y: bottom ? anchorY : anchorY-h, width: w, height: h).bounded()
     }
 }

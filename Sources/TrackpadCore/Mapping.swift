@@ -26,15 +26,6 @@ public struct Area: Codable, Equatable, Sendable {
         let w = min(1, max(0.01, width)), h = min(1, max(0.01, height))
         return Area(x: min(1-w, max(0, x)), y: min(1-h, max(0, y)), width: w, height: h)
     }
-    public func fitting(aspectRatio: Double, surfaceAspectRatio: Double) -> Area {
-        guard aspectRatio.isFinite, aspectRatio > 0, surfaceAspectRatio.isFinite, surfaceAspectRatio > 0 else { return self }
-        let ratio = aspectRatio / surfaceAspectRatio
-        let current = bounded()
-        let w = min(current.width, current.height * ratio)
-        let h = w / ratio
-        guard w >= 0.01, h >= 0.01 else { return current }
-        return Area(x: current.center.x-w/2, y: current.center.y-h/2, width: w, height: h).bounded()
-    }
 }
 
 public struct PositionMapper: Sendable {

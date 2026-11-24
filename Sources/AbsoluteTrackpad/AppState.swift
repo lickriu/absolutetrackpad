@@ -30,7 +30,6 @@ final class AppState: ObservableObject {
     @Published private(set) var snapshot = InputSnapshot()
     @Published private(set) var deviceWidth = 160.0
     @Published private(set) var deviceHeight = 100.0
-    @Published private(set) var knowsDeviceSize = false
     @Published private(set) var accessibilityGranted = AXIsProcessTrusted()
     @Published var message: String?
     @Published private(set) var isRecovering = true
@@ -45,7 +44,6 @@ final class AppState: ObservableObject {
     private var operation: UUID?
     private let defaults = UserDefaults.standard
     private let configurationKey = "configuration.v1"
-    private var newConfiguration = false
 
     var isOn: Bool { mode == .on }
     var isBusy: Bool { mode == .starting || mode == .stopping || isRecovering }
@@ -56,8 +54,8 @@ final class AppState: ObservableObject {
         displays = DisplayInfo.current()
         if let data = defaults.data(forKey: configurationKey) {
             do { configuration = try Configuration.decode(data) }
-            catch { message = "Saved settings were invalid. Defaults have been loaded."; newConfiguration = true }
-        } else { newConfiguration = true }
+            catch { message = "Saved settings were invalid. Defaults have been loaded." }
+        }
         if configuration.displayID == nil { configuration.displayID = displays.first?.id }
         hotKey.action = { [weak self] in self?.turnOff(reason: "Turned Off with the emergency shortcut.") }
         do { try hotKey.register(configuration.shortcut) } catch { message = error.localizedDescription }
@@ -141,8 +139,6 @@ final class AppState: ObservableObject {
         guard !isOn, !isBusy, value.isValid else { return }
         let old = configuration
         configuration = value
-        if configuration.lockAspectRatio &&
-            (old.outputArea != value.outputArea || old.displayID != value.displayID || !old.lockAspectRatio) { fitInput() }
         do {
             if old.shortcut != configuration.shortcut { try hotKey.register(configuration.shortcut) }
             defaults.set(try configuration.encoded(), forKey: configurationKey)
@@ -164,12 +160,6 @@ final class AppState: ObservableObject {
         if recording { hotKey.unregister() }
         else { do { try hotKey.register(configuration.shortcut) } catch { message = error.localizedDescription } }
     }
-    func fitInput() {
-        guard let display = selectedDisplay else { return }
-        let targetRatio = display.aspectRatio * configuration.outputArea.width/configuration.outputArea.height
-        configuration.inputArea = configuration.inputArea.fitting(aspectRatio: targetRatio, surfaceAspectRatio: deviceAspectRatio)
-    }
-
     func requestAccessibility() {
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         accessibilityGranted = AXIsProcessTrustedWithOptions(options)
@@ -186,9 +176,9 @@ final class AppState: ObservableObject {
     }
 
     private func readDeviceSize() {
-        if let size = engine.deviceSize() { deviceWidth = size.width; deviceHeight = size.height; knowsDeviceSize = true }
-        if newConfiguration {
-            fitInput(); defaults.set(try? configuration.encoded(), forKey: configurationKey); newConfiguration = false
+        if let size = engine.deviceSize() {
+            deviceWidth = size.width
+            deviceHeight = size.height
         }
     }
 
@@ -196,11 +186,6 @@ final class AppState: ObservableObject {
         let before = selectedDisplay
         displays = DisplayInfo.current()
         if mode != .off && before != selectedDisplay { turnOff(reason: "The selected monitor changed or disconnected. Review your mapping before enabling again.") }
-        if let display = selectedDisplay, configuration.lockAspectRatio,
-           before?.bounds.width != display.bounds.width || before?.bounds.height != display.bounds.height {
-            fitInput()
-            defaults.set(try? configuration.encoded(), forKey: configurationKey)
-        }
     }
 
     private func pauseForSleep() {
