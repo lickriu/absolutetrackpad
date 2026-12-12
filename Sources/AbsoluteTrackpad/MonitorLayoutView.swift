@@ -7,7 +7,8 @@ struct MonitorLayoutView: View {
     var displays: [DisplayInfo]
     var selectedID: UInt32?
     var outputArea: Area
-    var mappedPoint: Point?
+    var preview: InputPreview
+    var mapper: PositionMapper?
     var onSelect: (UInt32) -> Void
 
     var body: some View {
@@ -15,8 +16,8 @@ struct MonitorLayoutView: View {
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .textBackgroundColor))
                 if let layout = DesktopLayout(displays: displays.map(\.bounds)) {
-                    let canvas = Area(x: 18, y: 18, width: max(1, proxy.size.width - 36),
-                                      height: max(1, proxy.size.height - 36))
+                    let canvas = Area(x: 8, y: 8, width: max(1, proxy.size.width - 16),
+                                      height: max(1, proxy.size.height - 16))
                     ForEach(Array(displays.enumerated()), id: \.element.id) { index, display in
                         let frame = layout.project(display.bounds, into: canvas)
                         monitor(display, number: index + 1, size: CGSize(width: frame.width, height: frame.height))
@@ -46,24 +47,20 @@ struct MonitorLayoutView: View {
                         .frame(width: outputArea.width * size.width, height: outputArea.height * size.height)
                         .offset(x: outputArea.x * size.width, y: outputArea.y * size.height)
                 }
-                VStack(spacing: 5) {
-                    Text("\(number)").font(.system(size: size.height > 70 ? 23 : 13, weight: .semibold, design: .rounded))
+                if min(size.width, size.height) >= 12 {
+                    Text("\(number)")
+                        .font(.system(size: min(14, size.height * 0.6), weight: .semibold, design: .rounded))
                         .foregroundStyle(selected ? Color.accentColor : Color.primary)
-                    if size.width > 100 && size.height > 85 {
-                        Text(display.name).font(.caption.weight(.medium)).foregroundStyle(Color.primary).lineLimit(1)
-                        Text("\(Int(display.bounds.width)) × \(Int(display.bounds.height))")
-                            .font(.system(size: 10, design: .monospaced)).foregroundStyle(Color.secondary)
-                    }
+                        .frame(width: size.width, height: size.height)
                 }
-                .padding(8).frame(width: size.width, height: size.height)
-                if display.isMain && size.width > 40 {
+                if display.isMain && size.width > 18 {
                     Capsule().fill(selected ? Color.accentColor : Color.secondary)
-                        .frame(width: min(44, size.width * 0.4), height: 3)
-                        .position(x: size.width / 2, y: 7)
+                        .frame(width: size.width * 0.36, height: 2)
+                        .position(x: size.width / 2, y: 4)
                 }
-                if selected, let point = mappedPoint {
-                    Image(systemName: "plus").font(.system(size: 13, weight: .bold)).foregroundStyle(.green)
-                        .position(x: point.x * size.width, y: point.y * size.height)
+                if selected, min(size.width, size.height) >= 30 {
+                    TouchOverlay(preview: preview, side: .output, mapper: mapper)
+                        .allowsHitTesting(false)
                 }
                 RoundedRectangle(cornerRadius: 5)
                     .strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.22), lineWidth: selected ? 2 : 1)

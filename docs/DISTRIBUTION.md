@@ -14,11 +14,11 @@ The `.app.zip` download contains the same complete app bundle and can be install
 
 ## Current preview
 
-The v0.2.1 universal distribution contains both `arm64` and `x86_64` slices in the main app and its recovery helper. It targets macOS 15 or newer and a MacBook's built-in trackpad. Apple Silicon behavior has been tested on the development machine; Intel hardware behavior has not.
+Universal builds contain both `arm64` and `x86_64` slices in the main app and its recovery helper. They target macOS 15 or newer and a MacBook's built-in trackpad. The development machine uses Apple Silicon. Intel hardware remains untested.
 
 The current artifacts are **ad-hoc signed, not Developer ID signed or Apple-notarized**. Their integrity and bundle signatures are verified, but they do not meet the normal Gatekeeper trust requirements for general public downloads. macOS may block first launch. Do not disable Gatekeeper globally.
 
-The repository remains private. Draft release attachments are available to repository maintainers; a public download requires a separate publishing/privacy decision.
+Building locally leaves published downloads unchanged. Only published releases appear on the public GitHub releases page.
 
 ## Reproducible packaging
 
@@ -37,6 +37,8 @@ Outputs, using the version from `Resources/Info.plist`:
 The DMG includes the application, an Applications shortcut, and installation instructions. The app includes its recovery helper, icon, and third-party notices. It never includes user preferences or credentials.
 
 Architecture-specific build caches live under `.build/`. Distribution app bundles live under `build/distribution-<architecture>/`, separately from the running development copy at `build/AbsoluteTrackpad.app`.
+
+Release builds use Swift's size optimization and strip symbols from the bundled executables before signing. The original build products stay in `.build/`. To regenerate the icon at its exact pixel sizes, run `swift scripts/render-icon.swift build/AppIcon.iconset` followed by `iconutil -c icns build/AppIcon.iconset -o Resources/AppIcon.icns`.
 
 ## Developer ID and notarization
 

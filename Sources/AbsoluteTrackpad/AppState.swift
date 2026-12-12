@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import Combine
+import Observation
 import TrackpadCore
 
 struct DisplayInfo: Identifiable, Equatable {
@@ -20,6 +21,12 @@ struct DisplayInfo: Identifiable, Equatable {
     }
 }
 
+/// Only views that draw touches should depend on the current frame.
+@MainActor @Observable
+final class InputPreview {
+    var snapshot = InputSnapshot()
+}
+
 @MainActor
 final class AppState: ObservableObject {
     static let shared = AppState()
@@ -27,7 +34,7 @@ final class AppState: ObservableObject {
     @Published private(set) var mode: Mode = .off
     @Published private(set) var configuration = Configuration()
     @Published private(set) var displays = [DisplayInfo]()
-    @Published private(set) var snapshot = InputSnapshot()
+    let preview = InputPreview()
     @Published private(set) var deviceWidth = 160.0
     @Published private(set) var deviceHeight = 100.0
     @Published private(set) var accessibilityGranted = AXIsProcessTrusted()
@@ -37,10 +44,8 @@ final class AppState: ObservableObject {
     private let gestures = GestureSession()
     private let hotKey = EmergencyHotKey()
     private var timer: Timer?
-    private var previewTimer: Timer?
-    private var lastPermissionCheck = 0.0
     private var subscriptions: [NSObjectProtocol] = []
-    private var previewCount = 0
+    private var previewVisible = false
     private var operation: UUID?
     private let defaults = UserDefaults.standard
     private let configurationKey = "configuration.v1"
@@ -69,11 +74,14 @@ final class AppState: ObservableObject {
                 MainActor.assumeIsolated { self?.pauseForSleep() }
             })
         }
-        let healthTimer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tick() }
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
+            subscriptions.append(workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.previewVisible, self.mode == .off else { return }
+                    self.startPreviewCapture()
+                }
+            })
         }
-        RunLoop.main.add(healthTimer, forMode: .common)
-        timer = healthTimer
         Task {
             do { try await gestures.recoverIfNeeded() } catch { message = error.localizedDescription }
             isRecovering = false
@@ -83,10 +91,12 @@ final class AppState: ObservableObject {
     func setEnabled(_ enabled: Bool) {
         if !enabled { turnOff(); return }
         guard !isBusy, !isOn else { return }
+        refreshPermission()
         guard accessibilityGranted else { requestAccessibility(); return }
         guard let display = selectedDisplay else { message = "Select a connected monitor in Settings first."; return }
         let token = UUID(); operation = token; mode = .starting; message = nil
         Task {
+            guard operation == token else { return }
             do {
                 try engine.startCapture(); readDeviceSize()
                 try hotKey.register(configuration.shortcut)
@@ -94,6 +104,7 @@ final class AppState: ObservableObject {
                 guard operation == token else { return }
                 try engine.enable(mapper: PositionMapper(input: configuration.inputArea, output: configuration.outputArea, display: display.bounds))
                 mode = .on
+                updateTimer()
             } catch {
                 if operation == token { turnOff(reason: error.localizedDescription) }
             }
@@ -107,36 +118,42 @@ final class AppState: ObservableObject {
         if mode == .stopping { return }
         guard needsRestoration else { return }
         mode = .stopping
+        updateTimer()
         Task {
             do { try await gestures.stop() } catch { message = error.localizedDescription }
             mode = .off
-            if previewCount == 0 { engine.stopCapture() }
+            if !previewVisible { engine.stopCapture() }
         }
     }
 
     func beginPreview() {
-        previewCount += 1
-        do { try engine.startCapture(); readDeviceSize() } catch { message = error.localizedDescription }
-        if previewTimer == nil {
-            let preview = Timer(timeInterval: 1/30, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    guard let self else { return }
-                    let current = self.engine.readSnapshot()
-                    if current.frameCount != self.snapshot.frameCount || current.active != self.snapshot.active { self.snapshot = current }
-                }
-            }
-            RunLoop.main.add(preview, forMode: .common); previewTimer = preview
+        guard !previewVisible else { return }
+        previewVisible = true
+        refreshPermission()
+        startPreviewCapture()
+        engine.setPreviewHandler { [weak self] in
+            guard let self, self.previewVisible else { return }
+            self.preview.snapshot = self.engine.readSnapshot()
         }
+        preview.snapshot = engine.readSnapshot()
+        updateTimer()
+    }
+
+    private func startPreviewCapture() {
+        do { try engine.startCapture(); readDeviceSize() } catch { message = error.localizedDescription }
     }
 
     func endPreview() {
-        previewCount = max(0, previewCount-1)
-        if previewCount == 0 { previewTimer?.invalidate(); previewTimer = nil }
-        if previewCount == 0 && mode == .off { engine.stopCapture(); snapshot = InputSnapshot() }
+        guard previewVisible else { return }
+        previewVisible = false
+        engine.setPreviewHandler(nil)
+        preview.snapshot = InputSnapshot()
+        if mode == .off { engine.stopCapture() }
+        updateTimer()
     }
 
     func update(_ value: Configuration) {
-        guard !isOn, !isBusy, value.isValid else { return }
+        guard !isOn, !isBusy, value != configuration, value.isValid else { return }
         let old = configuration
         configuration = value
         do {
@@ -172,7 +189,8 @@ final class AppState: ObservableObject {
     }
 
     func shutdown() {
-        operation = nil; engine.stopCapture(); gestures.closeForTermination(); hotKey.shutdown(); timer?.invalidate(); previewTimer?.invalidate()
+        operation = nil; engine.setPreviewHandler(nil); engine.stopCapture()
+        gestures.closeForTermination(); hotKey.shutdown(); timer?.invalidate()
     }
 
     private func readDeviceSize() {
@@ -193,13 +211,26 @@ final class AppState: ObservableObject {
         engine.stopCapture()
     }
 
-    private func tick() {
-        let now = ProcessInfo.processInfo.systemUptime
-        if isOn || now-lastPermissionCheck >= 1 {
-            let trusted = AXIsProcessTrusted()
-            if trusted != accessibilityGranted { accessibilityGranted = trusted }
-            lastPermissionCheck = now
+    private func refreshPermission() {
+        let trusted = AXIsProcessTrusted()
+        if trusted != accessibilityGranted { accessibilityGranted = trusted }
+    }
+
+    // Keep the watchdog at 4 Hz while mapping. When Off, only Settings
+    // needs to notice a permission change. A closed, idle app has no timer.
+    private func updateTimer() {
+        timer?.invalidate()
+        timer = nil
+        guard isOn || previewVisible else { return }
+        let timer = Timer(timeInterval: isOn ? 0.25 : 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    private func tick() {
+        refreshPermission()
         if isOn {
             if !accessibilityGranted || !engine.isHealthy || !gestures.isRunning {
                 turnOff(reason: "Input access or the recovery helper stopped. Absolute mode has been turned Off.")

@@ -13,11 +13,11 @@ The universal package contains Apple Silicon and Intel binaries and targets macO
 ## Using the app
 
 1. Open **AbsoluteTrackpad.app**. Look for the trackpad icon labeled **AT** in the right-hand menu bar. It always starts **Off**.
-2. Use **Open Settings…** and click a monitor in the desktop diagram. It shows connected displays in their macOS arrangement, including portrait displays and monitors above or left of the main display. The numbered **Target** menu offers the same selection. Choosing another monitor maps its whole surface; clicking the selected monitor preserves its crop.
-3. Use **Trackpad input** to choose where you touch and **Screen output** to choose where the pointer goes. Drag either rectangle or enter its dimensions and center offsets. Use **Whole Trackpad** or **Whole Monitor** to reset one area at a time. Both editors are visible at the minimum window size.
+2. Choose **Open Settings…**. With more than one display, pick a target from the menu or click it in the desktop diagram. Choosing a different display resets the screen area to that whole display.
+3. The blue **Trackpad** rectangle sets where you touch. The teal **Screen** rectangle sets where the pointer goes. Drag inside to move, drag a corner to resize, or type exact values in the fields below. **Reset** restores just that rectangle.
 4. Grant Accessibility access using the button in Settings. Newer macOS releases may label this section **Device Control and Data Access**. With a local ad-hoc build, macOS may require removing and re-adding the app after rebuilding or moving it; an old entry can still show On even when the new signature is denied.
 5. Turn **On** when ready to play. Turn **Off** before changing your mapping.
-6. The default emergency Off shortcut is **Control–Command–Escape**. Record a different combination in Settings if desired.
+6. Press **Control–Command–Escape** to turn mapping off immediately. Click the shortcut beside **Emergency off** in Settings to record another combination.
 
 The **AT** menu has a plain text item showing **On** or **Off**; click it to change modes. It also has **Open Settings…** and **Quit AbsoluteTrackpad**. Close the Settings window with its red close button or Command–W to keep the app running in the menu bar. **Quit AbsoluteTrackpad** exits the app and removes the status item. No Settings window needs to remain open for mapping or the menu controls to work.
 

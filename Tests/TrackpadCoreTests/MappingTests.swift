@@ -107,3 +107,16 @@ import Testing
     #expect(!noEmergency.isValid)
     #expect(throws: ConfigurationError.self) { try noEmergency.encoded() }
 }
+
+@Test func aNewFingerCanTakeOverWhileAnOlderFingerRests() {
+    var tracker = ContactTracker()
+    let a = Contact(id: 1, position: Point(x: 0.2, y: 0.4))
+    let b = Contact(id: 2, position: Point(x: 0.3, y: 0.5))
+    let c = Contact(id: 3, position: Point(x: 0.4, y: 0.6))
+    #expect(tracker.update([a, b]) == a)
+    #expect(tracker.update([b, a]) == a)
+    #expect(tracker.update([b, c]) == c)
+    #expect(tracker.update([b]) == nil)
+    tracker.reset()
+    #expect(tracker.update([b]) == b)
+}

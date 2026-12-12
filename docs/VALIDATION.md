@@ -1,5 +1,12 @@
 # Validation
 
+## Settings and input performance (0.3.0)
+
+- All 29 tests passed in debug and release builds on an M3 Pro. The universal app and helper include Apple Silicon and Intel slices. Both signatures, the DMG integrity check, and the archive checksums passed.
+- Checked light and dark layouts at 720 × 450 points with simulated displays, including a portrait display, a disconnected target, and an active mapping. In an isolated Settings window, tested dragging, decimal edits, keyboard navigation, and independent resets. To check for stale field edits, set height to 60%, type a new width, click Reset before leaving the field, then press Tab. Both dimensions must stay at 100%.
+- Replayed 128 synthetic frames with one moving finger, a second finger for 15 frames, and a lift. With mapping enabled, the callback took about 187 ns per frame, down from 301 ns in 0.2.2. Each figure is the median of seven timed runs after warmup, with 400 repetitions per run. The callback created cursor events and sent them to a test sink. This excludes macOS event delivery, hardware latency, and gameplay.
+- Physical trackpad mapping, Intel hardware, and osu!lazer gameplay still need a live check on this build.
+
 ## Compact Settings (November 24, 2026)
 
 - Rendered the actual Settings view at the 800 × 540 point content minimum. Both area editors, the monitor picker, the two reset buttons, the status message, and the emergency shortcut fit without scrolling.

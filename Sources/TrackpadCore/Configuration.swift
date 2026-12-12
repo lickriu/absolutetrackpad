@@ -24,9 +24,7 @@ public struct Configuration: Codable, Equatable, Sendable {
     public var isValid: Bool { version == 1 && inputArea.isValidRegion && outputArea.isValidRegion && shortcut.isValid }
     public func encoded() throws -> Data {
         guard isValid else { throw ConfigurationError.invalid }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(self)
+        return try JSONEncoder().encode(self)
     }
     public static func decode(_ data: Data) throws -> Configuration {
         let result = try JSONDecoder().decode(Self.self, from: data)

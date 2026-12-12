@@ -29,24 +29,28 @@ public struct Area: Codable, Equatable, Sendable {
 }
 
 public struct PositionMapper: Sendable {
-    public var input: Area
-    public var output: Area
-    public var display: Area
+    public let input: Area
+    public let output: Area
+    public let display: Area
+    private let target: Area?
+
     public init(input: Area, output: Area, display: Area) {
         self.input = input; self.output = output; self.display = display
+        // Geometry is fixed for a mapping session. Validate and project it once.
+        guard input.isValidRegion, output.isValidRegion,
+              display.x.isFinite, display.y.isFinite, display.width.isFinite, display.height.isFinite,
+              display.width > 0, display.height > 0 else { target = nil; return }
+        // Quartz excludes the right and bottom edges of each display.
+        target = Area(x: display.x + output.x * display.width, y: display.y + output.y * display.height,
+                      width: max(0, output.width * display.width - 1),
+                      height: max(0, output.height * display.height - 1))
     }
+
     /// Private multitouch input has its origin at bottom-left; all UI/output is top-left.
     public func map(_ contact: Point) -> Point? {
-        guard input.isValidRegion, output.isValidRegion,
-              contact.x.isFinite, contact.y.isFinite,
-              [display.x, display.y, display.width, display.height].allSatisfy(\.isFinite),
-              display.width > 0, display.height > 0 else { return nil }
+        guard let target, contact.x.isFinite, contact.y.isFinite else { return nil }
         let u = min(1, max(0, (contact.x-input.x)/input.width))
         let v = min(1, max(0, (1-contact.y-input.y)/input.height))
-        // A display's max coordinate is exclusive. Keep its right/bottom edge on that display.
-        let left = display.x + output.x*display.width
-        let top = display.y + output.y*display.height
-        return Point(x: left + u*max(0, output.width*display.width-1),
-                     y: top + v*max(0, output.height*display.height-1))
+        return Point(x: target.x + u * target.width, y: target.y + v * target.height)
     }
 }

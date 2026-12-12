@@ -7,10 +7,14 @@ struct ShortcutRecorder: View {
     var onRecordingChange: (Bool) -> Void
     @State private var recording = false
     var body: some View {
-        HStack(spacing: 8) {
-            Text(shortcut.displayName).font(.system(.body, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading)
-            Button(recording ? "Cancel" : "Record…") { recording.toggle() }
-        }.onChange(of: recording) { _, active in onRecordingChange(active) }
+        Button { recording = true } label: {
+            Label(shortcut.displayName, systemImage: "keyboard")
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(.primary)
+        }
+        .accessibilityLabel("Change emergency off shortcut")
+        .accessibilityValue(shortcut.displayName)
+        .help("Click to record a new shortcut")
+        .onChange(of: recording) { _, active in onRecordingChange(active) }
         .sheet(isPresented: $recording) {
             VStack(spacing: 16) {
                 Image(systemName: "keyboard").font(.largeTitle).foregroundStyle(.tint)

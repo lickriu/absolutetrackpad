@@ -18,6 +18,7 @@ final class InputEngine: @unchecked Sendable {
     private var tracker = ContactTracker()
     private var mapper: PositionMapper?
     private var snapshot = InputSnapshot()
+    private var previewSource: DispatchSourceUserDataAdd?
     private var waitForLift = true
     private var mappedButtons: UInt32 = 0
     private var mouseButtons: UInt32 = 0
@@ -50,19 +51,19 @@ final class InputEngine: @unchecked Sendable {
         { contacts, count, _, context in
             guard let context else { return }
             let engine = Unmanaged<InputEngine>.fromOpaque(context).takeUnretainedValue()
-            guard count >= 0 else { engine.fail("Invalid trackpad data. Absolute mode has been turned Off."); return }
-            let values = contacts.map { buffer in
-                UnsafeBufferPointer(start: buffer, count: Int(count)).map {
-                    Contact(id: $0.identifier, position: Point(x: Double($0.x), y: Double($0.y)))
-                }
-            } ?? []
-            engine.receive(values)
+            guard count >= 0, count == 0 || contacts != nil else {
+                engine.fail("Invalid trackpad data. Absolute mode has been turned Off.")
+                return
+            }
+            engine.receive(UnsafeBufferPointer(start: contacts, count: Int(count)))
         }
     }
 
     @MainActor func stopCapture() {
         disable(); ATStop()
-        lock.lock(); snapshot.contacts = []; snapshot.lastPosition = nil; lock.unlock()
+        lock.lock(); defer { lock.unlock() }
+        snapshot.contacts = []; snapshot.lastPosition = nil
+        previewSource?.add(data: 1)
     }
 
     @MainActor func enable(mapper: PositionMapper) throws {
@@ -92,6 +93,7 @@ final class InputEngine: @unchecked Sendable {
         self.mapper = mapper
         tracker.reset(); mappedButtons = 0; mouseButtons = 0; waitForLift = !snapshot.contacts.isEmpty
         snapshot.lastPosition = nil; snapshot.active = true
+        previewSource?.add(data: 1)
         lock.unlock()
     }
 
@@ -99,6 +101,7 @@ final class InputEngine: @unchecked Sendable {
         lock.lock()
         snapshot.active = false; snapshot.ownerID = nil
         tracker.reset(); mappedButtons = 0; mouseButtons = 0; mapper = nil
+        previewSource?.add(data: 1)
         lock.unlock()
         if let tap { CGEvent.tapEnable(tap: tap, enable: false); CFMachPortInvalidate(tap) }
         if let tapSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), tapSource, .commonModes) }
@@ -114,15 +117,38 @@ final class InputEngine: @unchecked Sendable {
         return snapshot
     }
 
+    /// Dispatch coalesces hardware frames while the main queue is drawing.
+    /// The pointer path never waits for a UI update.
+    @MainActor func setPreviewHandler(_ handler: (@MainActor @Sendable () -> Void)?) {
+        let source = handler.map { action in
+            let source = DispatchSource.makeUserDataAddSource(queue: .main)
+            source.setEventHandler { MainActor.assumeIsolated { action() } }
+            source.activate()
+            return source
+        }
+        lock.lock(); defer { lock.unlock() }
+        previewSource?.cancel()
+        previewSource = source
+    }
+
     @MainActor func deviceSize() -> (width: Double, height: Double)? {
         var width = 0.0, height = 0.0
         return ATGetSize(&width, &height) ? (width, height) : nil
     }
 
-    private func receive(_ contacts: [Contact]) {
+    private func receive(_ frame: UnsafeBufferPointer<ATContact>) {
         lock.lock(); defer { lock.unlock() }
-        snapshot.contacts = contacts; snapshot.frameCount &+= 1
+        // The C buffer is only valid inside this callback. Swift's copy-on-write
+        // preserves any snapshots still being displayed by the UI.
+        snapshot.contacts.removeAll(keepingCapacity: true)
+        for touch in frame {
+            snapshot.contacts.append(Contact(id: touch.identifier,
+                position: Point(x: Double(touch.x), y: Double(touch.y))))
+        }
+        snapshot.frameCount &+= 1
+        previewSource?.add(data: 1)
         guard snapshot.active, let mapper else { return }
+        let contacts = snapshot.contacts
         if mouseButtons != 0 {
             // A click/drag begun with the trackpad idle belongs to the mouse
             // until release. A resting finger must lift before taking over.

@@ -14,13 +14,18 @@ case "$architecture" in
     *) echo "Unsupported architecture: $architecture" >&2; exit 1 ;;
 esac
 binary_dirs=()
+build_flags=(--configuration "$configuration")
+if [[ "$configuration" == release ]]; then
+    # Optimize the packaged executables while keeping safety checks enabled.
+    build_flags+=(-Xswiftc -Osize -Xcc -Os)
+fi
 if [[ "$architecture" == native ]]; then
-    swift build --configuration "$configuration"
+    swift build "${build_flags[@]}"
     binary_dirs+=("$(swift build --configuration "$configuration" --show-bin-path)")
 else
     for target_arch in "${architectures[@]}"; do
         scratch="$PWD/.build/distribution-$target_arch"
-        swift build --configuration "$configuration" --arch "$target_arch" --scratch-path "$scratch"
+        swift build "${build_flags[@]}" --arch "$target_arch" --scratch-path "$scratch"
         binary_dirs+=("$(swift build --configuration "$configuration" --arch "$target_arch" --scratch-path "$scratch" --show-bin-path)")
     done
 fi
@@ -33,6 +38,10 @@ for product in AbsoluteTrackpad TrackpadGuard; do
         xcrun lipo -create "${binary_dirs[0]}/$product" "${binary_dirs[1]}/$product" -output "$destination"
     else
         cp "${binary_dirs[0]}/$product" "$destination"
+    fi
+    if [[ "$configuration" == release ]]; then
+        # Keep the full debug information in .build, strip only the copy we sign.
+        xcrun strip -no_code_signature_warning "$destination"
     fi
 done
 cp Resources/Info.plist "$app/Contents/Info.plist"
